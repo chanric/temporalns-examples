@@ -1,0 +1,12 @@
+name: temporalns-aws-lambda
+description: Lambda Worker registered as a Temporal Worker Deployment Version, mirroring terraform/aws-lambda.
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
+packages:
+  temporalns:
+    source: terraform-provider
+    version: 1.5.1
+    parameters:
+      - ./bin/terraform-provider-temporalns

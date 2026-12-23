@@ -1,0 +1,14 @@
+{
+  "google_project_id": "my-project",
+  "google_region": "us-central1",
+  "temporal_address": "my-namespace.a1b2c.tmprl.cloud:7233",
+  "temporal_namespace": "my-namespace.a1b2c",
+  "google_secret_manager_secret_name": "temporal-worker-api-key",
+  "temporal_impersonator_service_account_emails": [
+    "copy-this-from-the-temporal-cloud-access-template@example.iam.gserviceaccount.com"
+  ],
+  "worker_images": {
+    "build-1": "us-central1-docker.pkg.dev/my-project/workers/temporal@sha256:REPLACE_WITH_IMAGE_DIGEST"
+  },
+  "current_build_id": "build-1"
+}

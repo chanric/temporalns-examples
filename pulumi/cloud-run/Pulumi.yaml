@@ -1,0 +1,12 @@
+name: temporalns-cloud-run
+description: Cloud Run Worker Pools registered as Temporal Worker Deployment Versions, mirroring terraform/cloud-run.
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
+packages:
+  temporalns:
+    source: terraform-provider
+    version: 1.5.1
+    parameters:
+      - ./bin/terraform-provider-temporalns

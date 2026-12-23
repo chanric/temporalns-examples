@@ -1,0 +1,148 @@
+# Temporal Worker on AWS Lambda, in Pulumi
+
+This is the [`terraform/aws-lambda`](../../terraform/aws-lambda/README.md)
+stack written in TypeScript. It creates the same resources and runs the same
+walkthrough with `demo.py --tool pulumi`.
+
+Pulumi uses the `chanric/temporal-ns` Terraform provider through its
+Terraform bridge. `make pulumi-sdk` downloads the released provider binary to
+`bin/` and generates a TypeScript SDK from its schema in `sdks/temporalns`,
+which `package.json` installs as `@pulumi/temporalns`.
+
+| File | Contents |
+| --- | --- |
+| [`index.ts`](index.ts) | Worker Deployment, a version for each registered Build ID, the Current route, and the Schedule. |
+| [`awsWorker.ts`](awsWorker.ts) | `AwsLambdaWorker`, which publishes the Lambda version and creates the IAM roles. |
+| [`Pulumi.example.yaml`](Pulumi.example.yaml) | Every stack setting, with placeholders. |
+
+## Prerequisites
+
+The [Terraform example's prerequisites](../../terraform/aws-lambda/README.md#prerequisites),
+plus Node.js and the Pulumi CLI. A Pulumi Cloud account isn't needed; the
+commands below keep state on the local machine.
+
+## Create a stack
+
+Run the commands in this README from this directory. Build the Worker ZIP and
+the SDK, then create the stack:
+
+```bash
+make -C ../.. lambda pulumi-sdk
+npm install
+pulumi login --local
+export PULUMI_CONFIG_PASSPHRASE=<passphrase>
+pulumi stack init dev
+pulumi config set awsAccountId <12-digit-account-id>
+pulumi config set temporalAddress <namespace-endpoint>:7233
+pulumi config set temporalNamespace <namespace.account>
+pulumi config set --plaintext temporalApiKeySecretArn <existing-secret-arn>
+```
+
+The passphrase encrypts secrets in the stack's state, such as the invocation
+role's External ID. Keep it; every later command on the stack needs it.
+Pulumi flags the secret ARN as a likely secret, so set it with `--plaintext`.
+
+| Setting | Meaning |
+| --- | --- |
+| `awsAccountId` | Account the AWS provider may deploy to. |
+| `awsRegion` | Lambda Region. Defaults to `us-west-2`. |
+| `temporalAddress` | Namespace gRPC endpoint. |
+| `temporalNamespace` | Namespace name. |
+| `temporalApiKeySecretArn` | Secrets Manager secret the Worker reads its API key from. |
+| `workerScaling` | Optional JSON with `scaleUpBacklogThreshold` and `scaleUpCooloffMs` for every registered version. |
+| `buildId`, `retainedLambdaVersions` | Set by `demo.py release`. |
+
+## Deploy and run build-1
+
+In the same shell, export `AWS_PROFILE` and either `TEMPORAL_API_KEY` or
+credentials that can read the Worker secret. Then select the Build ID and
+deploy:
+
+```bash
+python3 ../../demo.py release --tool pulumi --build-id build-1
+python3 ../../demo.py plan --tool pulumi
+python3 ../../demo.py apply --tool pulumi
+python3 ../../demo.py route --tool pulumi
+python3 ../../demo.py trigger --tool pulumi
+python3 ../../demo.py verify --tool pulumi
+```
+
+`release` sets `buildId` and `retainedLambdaVersions` in the stack config.
+`plan` runs `pulumi preview --diff`, and `apply` runs `pulumi up` after
+refusing a preview that deletes or replaces resources. The
+[stage table](../../terraform/aws-lambda/README.md#deploy-and-run-build-1)
+describes every stage. `verify` should print
+`Hello from the first release (Build ID build-1)`.
+
+To deploy without `demo.py`, set the Build ID and run Pulumi directly:
+
+```bash
+pulumi config set buildId build-1
+pulumi up
+```
+
+## Ship build-2
+
+Change `releaseMessage` in
+[`worker/internal/demo/workflow.go`](../../worker/internal/demo/workflow.go)
+to `Hello from the second release`, then:
+
+```bash
+make -C ../.. lambda
+python3 ../../demo.py release --tool pulumi --build-id build-2
+python3 ../../demo.py plan --tool pulumi
+python3 ../../demo.py apply --tool pulumi
+python3 ../../demo.py route --tool pulumi
+python3 ../../demo.py trigger --tool pulumi
+python3 ../../demo.py verify --tool pulumi
+pulumi stack output worker_versions
+```
+
+The preview updates the Lambda, adds a version for `build-2`, and moves the
+Current route. `verify` should print the second release's message from Lambda
+version 2, and `worker_versions` lists both Build IDs. Without `demo.py`, also
+set `retainedLambdaVersions` to keep `build-1` registered, or `pulumi up`
+deletes its version:
+
+```bash
+pulumi config set --plaintext retainedLambdaVersions \
+  "{\"build-1\": \"$(pulumi stack output worker_deployment --json | jq -r .lambda_function_arn)\"}"
+pulumi config set buildId build-2
+pulumi up
+```
+
+## Watch build-1 drain
+
+```bash
+python3 ../../demo.py drain --tool pulumi --build-id build-1
+```
+
+Temporal reports `build-1` draining once `build-2` is Current, then drained
+after several minutes with no open Workflows pinned to it.
+
+## Differences from Terraform
+
+- The bridge renames attributes to Pulumi conventions: `snake_case` becomes
+  `camelCase`, and list attributes become plural, so the Schedule's `cron` is
+  `crons`.
+- Pulumi names the Worker Deployment from its resource name plus random
+  characters, such as `worker-f797303`. Terraform gets a
+  `worker_deployment_<6 characters>` name from the provider.
+- The stack outputs keep Terraform's `snake_case` names, `worker_deployment`,
+  `worker_versions`, and `schedule_id`, so `demo.py` reads either stack.
+- Each version resource is named `worker-<build ID>`, like Terraform's
+  `for_each` key.
+
+To move to another provider release, rerun `make -C ../.. pulumi-sdk` with
+`PROVIDER_VERSION=<version>`.
+
+## Tear down
+
+```bash
+python3 ../../demo.py destroy-plan --tool pulumi
+python3 ../../demo.py destroy --tool pulumi
+pulumi stack rm dev
+```
+
+`destroy-plan` runs `pulumi destroy --preview-only`. `stack rm` deletes the
+stack's config and history once its resources are gone.

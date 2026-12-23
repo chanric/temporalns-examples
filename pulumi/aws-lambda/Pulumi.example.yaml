@@ -1,0 +1,13 @@
+# Copy to Pulumi.<stack>.yaml, or set each value with pulumi config set.
+config:
+  temporalns-aws-lambda:awsAccountId: "<12-digit-account-id>"
+  temporalns-aws-lambda:awsRegion: us-west-2
+  temporalns-aws-lambda:temporalAddress: <namespace-endpoint>:7233
+  temporalns-aws-lambda:temporalNamespace: <namespace.account>
+  temporalns-aws-lambda:temporalApiKeySecretArn: <existing-secret-arn>
+  temporalns-aws-lambda:buildId: <release-id>
+  # Qualified Lambda ARNs, by Build ID, for earlier releases that stay registered.
+  # demo.py release sets this and buildId.
+  temporalns-aws-lambda:retainedLambdaVersions: "{}"
+  # Optional Temporal scale-up settings for every registered version.
+  temporalns-aws-lambda:workerScaling: '{"scaleUpCooloffMs": 5000}'

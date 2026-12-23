@@ -1,0 +1,20 @@
+FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS build
+ARG TARGETOS
+ARG TARGETARCH
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd/cloud-run/ ./cmd/cloud-run/
+COPY internal/demo/ ./internal/demo/
+# Overrides the message in workflow.go when set.
+ARG RELEASE_MESSAGE
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build \
+    -ldflags "${RELEASE_MESSAGE:+-X 'github.com/chanric/temporalns-examples/worker/internal/demo.releaseMessage=$RELEASE_MESSAGE'}" \
+    -o /out/worker ./cmd/cloud-run
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /out/worker /usr/local/bin/worker
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/worker"]

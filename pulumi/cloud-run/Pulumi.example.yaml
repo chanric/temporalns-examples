@@ -1,0 +1,13 @@
+# Copy to Pulumi.dev.yaml and replace the placeholders.
+config:
+  temporalns-cloud-run:googleProjectId: my-project
+  temporalns-cloud-run:googleRegion: us-central1
+  temporalns-cloud-run:temporalAddress: my-namespace.a1b2c.tmprl.cloud:7233
+  temporalns-cloud-run:temporalNamespace: my-namespace.a1b2c
+  temporalns-cloud-run:googleSecretManagerSecretName: temporal-worker-api-key
+  temporalns-cloud-run:temporalImpersonatorServiceAccountEmails:
+    - copy-this-from-the-temporal-cloud-access-template@example.iam.gserviceaccount.com
+  # rollout.py stage fills in the digests and currentBuildId.
+  temporalns-cloud-run:workerImages:
+    build-1: us-central1-docker.pkg.dev/my-project/workers/temporal@sha256:REPLACE_WITH_IMAGE_DIGEST
+  temporalns-cloud-run:currentBuildId: build-1
