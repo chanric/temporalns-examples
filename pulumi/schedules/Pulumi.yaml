@@ -1,0 +1,12 @@
+name: temporalns-schedules
+description: Temporal Schedule examples, mirroring terraform/schedules.
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
+packages:
+  temporalns:
+    source: terraform-provider
+    version: 1.5.1
+    parameters:
+      - ./bin/terraform-provider-temporalns

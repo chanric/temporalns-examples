@@ -1,0 +1,3 @@
+config:
+  temporalns-schedules:pilotStartAt: "2027-01-01T00:00:00Z"
+  temporalns-schedules:pilotEndAt: "2027-01-03T00:00:00Z"

@@ -1,9 +1,10 @@
 # temporalns examples
 
-These examples register Temporal Worker Deployment Versions with the
+These examples use the
 [`chanric/temporal-ns`](https://github.com/chanric/terraform-provider-temporal-ns)
-provider. The AWS Lambda and Google Cloud Run demos are each available in
-Terraform and Pulumi.
+provider to register Temporal Worker Deployment Versions and manage Schedules.
+The AWS Lambda and Google Cloud Run demos and the standalone Schedule
+examples are available in Terraform and Pulumi.
 
 | Directory | Tool | Language |
 |---|---|---|
@@ -11,6 +12,8 @@ Terraform and Pulumi.
 | [`pulumi/aws-lambda`](pulumi/aws-lambda/README.md) | Pulumi, through the Terraform provider bridge | TypeScript |
 | [`terraform/cloud-run`](terraform/cloud-run/README.md) | Terraform | HCL |
 | [`pulumi/cloud-run`](pulumi/cloud-run/README.md) | Pulumi, through the Terraform provider bridge | TypeScript |
+| [`terraform/schedules`](terraform/schedules/README.md) | Terraform | HCL |
+| [`pulumi/schedules`](pulumi/schedules/README.md) | Pulumi, through the Terraform provider bridge | TypeScript |
 
 The provider is written once, in Go, as a Terraform provider. Pulumi generates
 its TypeScript SDK from the provider binary's schema, so the Pulumi examples
