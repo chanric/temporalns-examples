@@ -1,4 +1,4 @@
-"""Run the Schedule and Lambda Worker demo one stage at a time, with Terraform or Pulumi."""
+"""Run the Lambda walkthrough or verify a deployed AgentCore Worker."""
 
 import argparse
 from base64 import b64decode
@@ -13,9 +13,6 @@ import time
 
 
 REPO_ROOT = Path(__file__).resolve().parent
-TERRAFORM_ROOT = REPO_ROOT / "terraform/aws-lambda"
-PULUMI_ROOT = REPO_ROOT / "pulumi/aws-lambda"
-PULUMI_PROJECT = "temporalns-aws-lambda"
 
 
 def run(command, environment, cwd, *, capture=False):
@@ -38,24 +35,25 @@ def wait_for(description, read, timeout=120):
 class Terraform:
     plan_file = "demo.tfplan"
     destroy_plan_file = "demo-destroy.tfplan"
-    release_file = TERRAFORM_ROOT / "release.auto.tfvars.json"
 
-    def __init__(self, environment):
+    def __init__(self, environment, example):
+        self.root = REPO_ROOT / "terraform" / example
+        self.release_file = self.root / "release.auto.tfvars.json"
         self.environment = environment
         self.command = tuple(shlex.split(environment.get("TERRAFORM", "terraform")))
 
     def run(self, *arguments, capture=False):
-        return run((*self.command, *arguments), self.environment, TERRAFORM_ROOT, capture=capture)
+        return run((*self.command, *arguments), self.environment, self.root, capture=capture)
 
     def settings(self):
-        return json.loads((TERRAFORM_ROOT / "terraform.tfvars.json").read_text())
+        return json.loads((self.root / "terraform.tfvars.json").read_text())
 
     def outputs(self):
         return {name: output["value"] for name, output in json.loads(self.run("output", "-json", capture=True)).items()}
 
     def save_release(self, build_id, retained):
         release = {"build_id": build_id, "retained_lambda_versions": retained}
-        with NamedTemporaryFile(mode="w", dir=TERRAFORM_ROOT, delete=False) as temporary:
+        with NamedTemporaryFile(mode="w", dir=self.root, delete=False) as temporary:
             json.dump(release, temporary, indent=2)
             temporary.write("\n")
         Path(temporary.name).replace(self.release_file)
@@ -91,16 +89,20 @@ class Terraform:
 
 
 class Pulumi:
-    def __init__(self, environment):
+    def __init__(self, environment, example):
+        self.root = REPO_ROOT / "pulumi" / example
+        self.project = f"temporalns-{example}"
         self.environment = environment
         self.command = tuple(shlex.split(environment.get("PULUMI", "pulumi")))
+        # Compare with the live resources, as terraform plan does.
+        self.refresh = ("--refresh",) if example == "aws-agentcore-full" else ()
 
     def run(self, *arguments, capture=False):
-        return run((*self.command, *arguments), self.environment, PULUMI_ROOT, capture=capture)
+        return run((*self.command, *arguments), self.environment, self.root, capture=capture)
 
     def settings(self):
         config = json.loads(self.run("config", "--json", capture=True))
-        value = lambda key: config.get(f"{PULUMI_PROJECT}:{key}", {}).get("value")
+        value = lambda key: config.get(f"{self.project}:{key}", {}).get("value")
         return {
             "aws_region": value("awsRegion") or "us-west-2",
             "temporal_address": value("temporalAddress"),
@@ -134,7 +136,7 @@ class Pulumi:
         self.run("up", "--yes", "--skip-preview")
 
     def check_clean(self):
-        self.run("preview", "--expect-no-changes")
+        self.run("preview", *self.refresh, "--expect-no-changes")
 
     def destroy_plan(self):
         self.run("destroy", "--preview-only")
@@ -151,7 +153,7 @@ def configure(tool):
         TEMPORAL_NAMESPACE=settings["temporal_namespace"],
     )
     aws = ("aws", "--region", settings.get("aws_region", "us-west-2"), "--no-cli-pager")
-    if not environment.get("TEMPORAL_API_KEY"):
+    if settings.get("temporal_api_key_secret_arn") and not environment.get("TEMPORAL_API_KEY"):
         secret = json.loads(run(
             (*aws, "secretsmanager", "get-secret-value",
              "--secret-id", settings["temporal_api_key_secret_arn"],
@@ -257,10 +259,14 @@ def verify(environment, aws, worker, execution):
     print(f"Workflow {workflow_id} completed at {history[-1]['eventTime']}.", flush=True)
     completion = history[-1]["workflowExecutionCompletedEventAttributes"]
     payloads = completion.get("result", {}).get("payloads", [])
-    if payloads:
-        result = json.loads(b64decode(payloads[0]["data"]))
-        if "Message" in result:
-            print(f"Workflow result: {result['Message']} (Build ID {result['BuildID']}).", flush=True)
+    result = json.loads(b64decode(payloads[0]["data"])) if payloads else {}
+    if "endpoint_arn" in worker:
+        if result.get("BuildID") != worker["build_id"]:
+            raise SystemExit(f"Unexpected AgentCore Worker build: {result.get('BuildID')}.")
+        print(f"AgentCore Worker verified on Build ID {worker['build_id']}.")
+        return
+    if "Message" in result:
+        print(f"Workflow result: {result['Message']} (Build ID {result['BuildID']}).", flush=True)
 
     log_group = f"/aws/lambda/{worker['deployment_name']}"
     lambda_version = worker["lambda_function_arn"].rsplit(":", 1)[-1]
@@ -286,17 +292,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "stage",
-        choices=("release", "plan", "apply", "route", "trigger", "verify", "drain", "all", "destroy-plan", "destroy"),
+        choices=("agentcore", "release", "plan", "apply", "route", "trigger", "verify", "drain", "all", "destroy-plan", "destroy"),
     )
     parser.add_argument("--tool", choices=("terraform", "pulumi"), default="terraform",
-                        help="Stack to run: terraform/aws-lambda or the selected stack in pulumi/aws-lambda.")
+                        help="Use Terraform or the selected Pulumi stack.")
     parser.add_argument("--build-id", help="Build ID to select with release, or the earlier Build ID to watch with drain.")
     arguments = parser.parse_args()
     stage = arguments.stage
     if (stage in ("release", "drain")) != bool(arguments.build_id and arguments.build_id.strip()):
         parser.error("Use --build-id with the release and drain stages.")
     os.umask(0o077)
-    tool = (Terraform if arguments.tool == "terraform" else Pulumi)(dict(os.environ))
+    example = "aws-agentcore-full" if stage == "agentcore" else "aws-lambda"
+    tool = (Terraform if arguments.tool == "terraform" else Pulumi)(dict(os.environ), example)
     if stage == "release":
         select_release(tool, arguments.build_id)
         return
@@ -318,6 +325,12 @@ def main():
     outputs = tool.outputs()
     worker, schedule_id = outputs["worker_deployment"], outputs["schedule_id"]
     print(f"Schedule: {schedule_id} | Task Queue: {worker['task_queue']}", flush=True)
+    if stage == "agentcore":
+        route(environment, worker)
+        execution = trigger(environment, schedule_id)
+        verify(environment, aws, worker, execution)
+        tool.check_clean()
+        return
     if stage in ("apply", "all"):
         print(f"Lambda: {worker['lambda_function_arn']} | Build ID: {worker['build_id']}", flush=True)
     if stage in ("route", "all"):

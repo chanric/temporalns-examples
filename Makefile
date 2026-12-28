@@ -8,8 +8,12 @@ PROVIDER_BINARY := $(abspath dist/pulumi-provider)/terraform-provider-temporalns
 PULUMI ?= pulumi
 # Each directory under pulumi/ with a Pulumi.yaml is one example project.
 PULUMI_EXAMPLES := $(patsubst %/Pulumi.yaml,%,$(wildcard pulumi/*/Pulumi.yaml))
+# Provider release 0.1.0 has no AgentCore support, so those examples need PROVIDER_DIR.
+ifeq ($(PROVIDER_DIR)$(filter-out 0.1.0,$(PROVIDER_VERSION)),)
+PULUMI_EXAMPLES := $(filter-out pulumi/aws-agentcore%,$(PULUMI_EXAMPLES))
+endif
 
-.PHONY: lambda pulumi-provider pulumi-sdk
+.PHONY: agentcore lambda pulumi-provider pulumi-sdk
 
 # Builds the Lambda Worker ZIP that both Terraform and Pulumi deploy.
 lambda:
@@ -38,3 +42,11 @@ pulumi-sdk: pulumi-provider
 	for example in $(PULUMI_EXAMPLES); do \
 		(cd "$$example" && $(PULUMI) package add terraform-provider ./bin/terraform-provider-temporalns) || exit 1; \
 	done
+
+# AgentCore direct deployment starts the Go Worker through main.py.
+agentcore:
+	mkdir -p dist
+	cd worker && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags="-s -w" -o ../dist/worker ./cmd/agentcore
+	cp worker/cmd/agentcore/main.py dist/main.py
+	TZ=UTC touch -t 200001010000 dist/worker dist/main.py
+	TZ=UTC zip -X -q -j - dist/worker dist/main.py > dist/agentcore.zip

@@ -1,0 +1,12 @@
+name: temporalns-aws-agentcore
+description: Register an Amazon Bedrock AgentCore Runtime endpoint as a Temporal Worker Deployment Version.
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
+packages:
+  temporalns:
+    source: terraform-provider
+    version: 1.5.1
+    parameters:
+      - ./bin/terraform-provider-temporalns

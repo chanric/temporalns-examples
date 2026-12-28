@@ -3,13 +3,17 @@
 These examples use the
 [`chanric/temporal-ns`](https://github.com/chanric/terraform-provider-temporal-ns)
 provider to register Temporal Worker Deployment Versions and manage Schedules.
-The AWS Lambda and Google Cloud Run demos and the standalone Schedule
-examples are available in Terraform and Pulumi.
+Terraform and Pulumi examples cover AWS Lambda, Amazon Bedrock AgentCore
+Runtime, Google Cloud Run, and standalone Schedules.
 
 | Directory | Tool | Language |
 |---|---|---|
 | [`terraform/aws-lambda`](terraform/aws-lambda/README.md) | Terraform | HCL |
 | [`pulumi/aws-lambda`](pulumi/aws-lambda/README.md) | Pulumi, through the Terraform provider bridge | TypeScript |
+| [`terraform/aws-agentcore-full`](terraform/aws-agentcore-full/README.md) (deploy and run) | Terraform | HCL |
+| [`pulumi/aws-agentcore-full`](pulumi/aws-agentcore-full/README.md) (deploy and run) | Pulumi, through the Terraform provider bridge | TypeScript |
+| [`terraform/aws-agentcore`](terraform/aws-agentcore/README.md) (existing endpoint) | Terraform | HCL |
+| [`pulumi/aws-agentcore`](pulumi/aws-agentcore/README.md) (existing endpoint) | Pulumi, through the Terraform provider bridge | TypeScript |
 | [`terraform/cloud-run`](terraform/cloud-run/README.md) | Terraform | HCL |
 | [`pulumi/cloud-run`](pulumi/cloud-run/README.md) | Pulumi, through the Terraform provider bridge | TypeScript |
 | [`terraform/schedules`](terraform/schedules/README.md) | Terraform | HCL |
@@ -20,15 +24,16 @@ its TypeScript SDK from the provider binary's schema, so the Pulumi examples
 need no provider code of their own. Each directory under `pulumi/` is its own
 Pulumi project with its own stacks and generated SDK.
 
-- `worker/` holds the shared Go Workflow and the Lambda and Cloud Run Worker entry points.
-- `demo.py` runs the AWS Lambda walkthrough against the Terraform or Pulumi stack.
+- `worker/` holds the shared Go Workflow and the Lambda, AgentCore, and Cloud Run Worker entry points.
+- `demo.py` runs the Lambda walkthrough and verifies the full AgentCore deployments.
 - `rollout.py` in each Cloud Run directory stages builds and follows the rollout.
 - `parity/compare.py` checks that both stacks manage the same resources.
 
 ## Prerequisites
 
-Each example's README lists what it needs. `terraform init` installs the
-provider from the
+AgentCore is a preview. Clone the [provider preview branch](https://github.com/chanric/terraform-provider-temporal-ns/tree/preview/agentcore)
+and build it locally. The AgentCore READMEs show how to use that build. For the other examples, `terraform init`
+installs the provider from the
 [Terraform Registry](https://registry.terraform.io/providers/chanric/temporal-ns/latest).
 For Pulumi, `make pulumi-sdk` downloads the same release from GitHub.
 
@@ -45,6 +50,7 @@ Run `make` from the repo root:
 
 | Target | Builds |
 | --- | --- |
+| `make agentcore` | The ARM64 Worker and Python launcher in `dist/agentcore.zip`. |
 | `make lambda` | The Lambda Worker ZIP, `dist/worker.zip`. |
 | `make pulumi-sdk` | Each Pulumi example's SDK, from the released provider. Add `PULUMI_EXAMPLES=pulumi/cloud-run` to build one example, or `PROVIDER_VERSION` to use another release. |
 
@@ -61,8 +67,8 @@ python3 parity/compare.py parity/out/terraform.json parity/out/pulumi.json
 
 For a Pulumi stack that isn't deployed yet, use `pulumi preview --json` in
 place of `pulumi stack export`. The check compares resource types and counts.
-It doesn't compare attribute values. The Cloud Run example works the same way
-with its own directories and plan file.
+It doesn't compare attribute values. The full AgentCore and Cloud Run examples
+work the same way with their own directories and plan files.
 
 ## License
 

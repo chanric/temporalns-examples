@@ -1,0 +1,8 @@
+# Copy to Pulumi.<stack>.yaml, or set each value with pulumi config set.
+config:
+  temporalns-aws-agentcore-full:awsAccountId: "<12-digit-account-id>"
+  temporalns-aws-agentcore-full:awsRegion: us-west-2
+  temporalns-aws-agentcore-full:temporalAddress: <namespace-endpoint>:7233
+  temporalns-aws-agentcore-full:temporalNamespace: <namespace.account>
+  temporalns-aws-agentcore-full:temporalApiKeySecretArn: <existing-secret-arn>
+  temporalns-aws-agentcore-full:buildId: build-1
