@@ -11,16 +11,16 @@ work.
 
 ## Open a terminal
 
-Run this first in **every** new terminal. It moves to this directory, puts the
-pinned tools on `PATH`, and loads the connection settings. Stay in this directory
-for the rest of the commands.
+On a new machine, complete [one-time setup](#one-time-setup) first.
+In each new terminal, start at the root of your examples checkout and run
+the following command. It moves to `terraform/cloud-run`, loads the pinned tools
+and configures the connection for this terminal.
 
 ```bash
-source ~/workspace/temporalns-examples/terraform/cloud-run/env.sh
+source ./terraform/cloud-run/env.sh
 ```
 
-Every line should say `ok`. A `TODO` line names the fix. On a new machine, do
-[one-time setup](#one-time-setup) first.
+Every line should say `ok`. A `TODO` line names the fix.
 
 `env.sh` uses `TEMPORAL_API_KEY` if the Namespace accepts it. Otherwise it reads
 the key from the Secret Manager secret named in `terraform.tfvars.json`.
@@ -251,14 +251,15 @@ billing. Enable the Cloud Run, Artifact Registry, Secret Manager, IAM, and IAM
 Service Account Credentials APIs, and create a Docker repository in Artifact
 Registry.
 
-1. Install the versions pinned in [`mise.toml`](mise.toml), then load them:
+1. From the root of your examples checkout, install the versions pinned in
+   [`mise.toml`](mise.toml), then load them:
 
    ```bash
-   cd ~/workspace/temporalns-examples/terraform/cloud-run && mise trust && mise install
+   cd terraform/cloud-run && mise trust && mise install
    ```
 
    ```bash
-   source ~/workspace/temporalns-examples/terraform/cloud-run/env.sh
+   source ./env.sh
    ```
 
 2. Install the providers from the Terraform Registry.

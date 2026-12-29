@@ -25,6 +25,7 @@ for all supported fields.
 
 ## Try it locally
 
+With Terraform 1.6 or later and the Temporal CLI installed, [clone the examples](../../README.md#run-an-example).
 Start a local Temporal server in one terminal.
 
 ```bash

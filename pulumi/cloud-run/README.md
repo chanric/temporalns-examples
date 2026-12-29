@@ -13,18 +13,21 @@ it can run next to the Terraform demo. Both use the same Worker images.
 | [`rollout.py`](rollout.py) | Publishes and stages images, checks a preview, and follows the rollout. |
 | [`Pulumi.example.yaml`](Pulumi.example.yaml) | Every stack setting, with placeholders. |
 
+For your own project, [install the provider from the Terraform Registry](../README.md#add-temporal-to-your-project).
+The walkthrough below uses the [examples checkout](../README.md#run-an-example).
+
 ## Open a terminal
 
-Run this first in **every** new terminal. It moves to this directory, puts the
-pinned tools on `PATH`, and loads the connection settings. Stay in this directory
-for the rest of the commands.
+On a new machine, complete [one-time setup](#one-time-setup) first.
+In each new terminal, start at the root of your examples checkout and run
+the following command. It moves to `pulumi/cloud-run`, loads the pinned tools
+and configures the connection for this terminal.
 
 ```bash
-source ~/workspace/temporalns-examples/pulumi/cloud-run/env.sh
+source ./pulumi/cloud-run/env.sh
 ```
 
-Every line should say `ok`. A `TODO` line names the fix. On a new machine, do
-[one-time setup](#one-time-setup) first.
+Every line should say `ok`. A `TODO` line names the fix.
 
 Then see where the demo stands:
 
@@ -232,20 +235,21 @@ stay, so you can start over at step 1.
 ## One-time setup
 
 You need [mise](https://mise.jdx.dev), [Node.js](https://nodejs.org),
-[Pulumi](https://www.pulumi.com/docs/iac/download-install/), Docker, and the Google
-Cloud project described in the
+[Pulumi](https://www.pulumi.com/docs/iac/download-install/), Docker, Make,
+Python 3, `curl`, `unzip`, `shasum` and the Google Cloud project described in the
 [Terraform demo's setup](../../terraform/cloud-run/README.md#one-time-setup). You don't
 need a Pulumi Cloud account.
 
-1. Install the versions pinned in [`mise.toml`](mise.toml), then load them. `env.sh`
+1. From the root of your examples checkout, install the versions pinned in
+   [`mise.toml`](mise.toml), then load them. `env.sh`
    says `TODO` for the parts below that aren't done yet.
 
    ```bash
-   cd ~/workspace/temporalns-examples/pulumi/cloud-run && mise trust && mise install
+   cd pulumi/cloud-run && mise trust && mise install
    ```
 
    ```bash
-   source ~/workspace/temporalns-examples/pulumi/cloud-run/env.sh
+   source ./env.sh
    ```
 
 2. Download the released provider, generate its TypeScript SDK, and install the npm

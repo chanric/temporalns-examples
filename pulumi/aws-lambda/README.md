@@ -4,6 +4,9 @@ This is the [`terraform/aws-lambda`](../../terraform/aws-lambda/README.md)
 stack written in TypeScript. It creates the same resources and runs the same
 walkthrough with `demo.py --tool pulumi`.
 
+For your own project, [add the provider from the Registry](../README.md#add-temporal-to-your-project).
+To run this demo, [clone the examples](../README.md#run-an-example).
+
 Pulumi uses the `chanric/temporal-ns` Terraform provider through its
 Terraform bridge. `make pulumi-sdk` downloads the released provider binary to
 `bin/` and generates a TypeScript SDK from its schema in `sdks/temporalns`,
@@ -17,9 +20,14 @@ which `package.json` installs as `@pulumi/temporalns`.
 
 ## Prerequisites
 
-The [Terraform example's prerequisites](../../terraform/aws-lambda/README.md#prerequisites),
-plus Node.js and the Pulumi CLI. A Pulumi Cloud account isn't needed; the
-commands below keep state on the local machine.
+- Node.js, npm, the Pulumi CLI, Go 1.26 or later, Make, Python 3, `zip`,
+  `unzip`, `curl`, `shasum` and `jq`. Go builds the Lambda Worker.
+- The AWS CLI and an AWS profile selected with `AWS_PROFILE`.
+- A Temporal Cloud Namespace, the Temporal CLI and a Namespace API key.
+  Store the key in the `apiKey` field of a Secrets Manager secret in the Lambda
+  Region. Export `TEMPORAL_API_KEY` or let `demo.py` read the secret.
+
+The commands below keep state on your machine. A Pulumi Cloud account is optional.
 
 ## Create a stack
 

@@ -11,6 +11,8 @@ The Lambda reserves one concurrency slot, so one Worker invocation runs at a
 time across all of its published versions. The same stack in Pulumi is in
 [`pulumi/aws-lambda`](../../pulumi/aws-lambda/README.md).
 
+Start with the [examples checkout](../../README.md#run-an-example). The provider downloads automatically during `terraform init`.
+
 ## Prerequisites
 
 - Go, Python 3, Terraform 1.6 or later, the Temporal CLI, and the AWS CLI.

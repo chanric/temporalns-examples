@@ -13,8 +13,14 @@ same Schedule IDs.
 
 ## Try it locally
 
-Install Node.js 22 or later, Go, and the Pulumi CLI. Start a local Temporal
-server in one terminal with `temporal server start-dev`. From
+To use the provider in your own project, [add it directly from the Registry](../README.md#add-temporal-to-your-project).
+To run these five Schedules, [clone the examples](../README.md#run-an-example).
+The Makefile downloads the published provider. It uses Go to identify your
+platform.
+
+Install Node.js 22 or later, Go, Make, `curl`, `unzip`, `shasum`, the Temporal CLI
+and the Pulumi CLI. Start a local Temporal server in one terminal with
+`temporal server start-dev`. From
 `pulumi/schedules` in another terminal, generate the SDK and create a local
 stack. Pulumi prompts for a passphrase for the local stack.
 

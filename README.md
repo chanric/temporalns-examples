@@ -1,52 +1,69 @@
-# temporalns examples
+# Temporal examples for Terraform and Pulumi
 
-These examples use the
-[`chanric/temporal-ns`](https://github.com/chanric/terraform-provider-temporal-ns)
-provider to register Temporal Worker Deployment Versions and manage Schedules.
-The AWS Lambda and Google Cloud Run demos and the standalone Schedule
-examples are available in Terraform and Pulumi.
+Manage Schedules and Worker Deployments in an existing Temporal Namespace
+with [`chanric/temporal-ns`](https://registry.terraform.io/providers/chanric/temporal-ns/0.1.0).
+Both tools download the compiled provider. You can use it without cloning
+the provider repository or building it yourself.
 
-| Directory | Tool | Language |
-|---|---|---|
-| [`terraform/aws-lambda`](terraform/aws-lambda/README.md) | Terraform | HCL |
-| [`pulumi/aws-lambda`](pulumi/aws-lambda/README.md) | Pulumi, through the Terraform provider bridge | TypeScript |
-| [`terraform/cloud-run`](terraform/cloud-run/README.md) | Terraform | HCL |
-| [`pulumi/cloud-run`](pulumi/cloud-run/README.md) | Pulumi, through the Terraform provider bridge | TypeScript |
-| [`terraform/schedules`](terraform/schedules/README.md) | Terraform | HCL |
-| [`pulumi/schedules`](pulumi/schedules/README.md) | Pulumi, through the Terraform provider bridge | TypeScript |
+## Use your own project
 
-The provider is written once, in Go, as a Terraform provider. Pulumi generates
-its TypeScript SDK from the provider binary's schema, so the Pulumi examples
-need no provider code of their own. Each directory under `pulumi/` is its own
-Pulumi project with its own stacks and generated SDK.
+### Pulumi with TypeScript
+
+Run this command in the directory containing `Pulumi.yaml`.
+
+```bash
+pulumi package add terraform-provider registry.terraform.io/chanric/temporal-ns 0.1.0
+```
+
+Pulumi generates `@pulumi/temporal-ns` locally. [Create a paused Schedule in TypeScript](pulumi/README.md#add-temporal-to-your-project).
+
+### Terraform
+
+Add [the provider configuration](https://github.com/chanric/terraform-provider-temporal-ns#use-the-provider)
+to your project and run `terraform init`.
+
+## Run an example
+
+```bash
+git clone https://github.com/chanric/temporalns-examples.git
+cd temporalns-examples
+```
+
+Start with Schedules to try Temporal locally. The Worker examples create
+cloud resources that can incur charges.
+
+| Example | Terraform | Pulumi with TypeScript |
+| --- | --- | --- |
+| Five paused Schedules | [Schedules](terraform/schedules/README.md) | [Schedules](pulumi/schedules/README.md) |
+| A versioned Worker on AWS Lambda | [Lambda](terraform/aws-lambda/README.md) | [Lambda](pulumi/aws-lambda/README.md) |
+| A Worker rollout on Google Cloud Run | [Cloud Run](terraform/cloud-run/README.md) | [Cloud Run](pulumi/cloud-run/README.md) |
+
+Each walkthrough lists its prerequisites. The Pulumi examples use
+`make pulumi-sdk` to download the published provider and generate
+[the examples' `@pulumi/temporalns` package](pulumi/README.md#package-names).
+
+## Repository layout
 
 - `worker/` holds the shared Go Workflow and the Lambda and Cloud Run Worker entry points.
 - `demo.py` runs the AWS Lambda walkthrough against the Terraform or Pulumi stack.
 - `rollout.py` in each Cloud Run directory stages builds and follows the rollout.
 - `parity/compare.py` checks that both stacks manage the same resources.
 
-## Prerequisites
+## Build example artifacts
 
-Each example's README lists what it needs. `terraform init` installs the
-provider from the
-[Terraform Registry](https://registry.terraform.io/providers/chanric/temporal-ns/latest).
-For Pulumi, `make pulumi-sdk` downloads the same release from GitHub.
-
-To try a local provider checkout:
-
-- **Terraform:** follow the provider's
-  [local build steps](https://github.com/chanric/terraform-provider-temporal-ns#run-a-local-build).
-- **Pulumi:** run `make pulumi-sdk PROVIDER_DIR=<path>`, relative to the repo root
-  or absolute.
-
-## Build
-
-Run `make` from the repo root:
+Run these commands from the repository root.
 
 | Target | Builds |
 | --- | --- |
 | `make lambda` | The Lambda Worker ZIP, `dist/worker.zip`. |
 | `make pulumi-sdk` | Each Pulumi example's SDK, from the released provider. Add `PULUMI_EXAMPLES=pulumi/cloud-run` to build one example, or `PROVIDER_VERSION` to use another release. |
+
+## Test a local provider build
+
+For contributors working on the provider itself, follow the
+[Terraform local build steps](https://github.com/chanric/terraform-provider-temporal-ns#run-a-local-build)
+or run `make pulumi-sdk PROVIDER_DIR=/path/to/terraform-provider-temporal-ns`
+from this repository's root to test a local checkout with Pulumi.
 
 ## Check parity
 
