@@ -1,0 +1,8 @@
+{
+  "aws_account_id": "<12-digit-account-id>",
+  "aws_region": "us-west-2",
+  "temporal_address": "<namespace-endpoint>:7233",
+  "temporal_namespace": "<namespace.account>",
+  "temporal_api_key_secret_arn": "<existing-secret-arn>",
+  "build_id": "build-1"
+}

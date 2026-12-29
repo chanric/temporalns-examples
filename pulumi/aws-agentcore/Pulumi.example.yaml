@@ -1,0 +1,7 @@
+config:
+  temporalns-aws-agentcore:temporalAddress: localhost:7233
+  temporalns-aws-agentcore:temporalNamespace: default
+  temporalns-aws-agentcore:deploymentName: assistant
+  temporalns-aws-agentcore:buildId: build-1
+  temporalns-aws-agentcore:endpointArn: arn:aws:bedrock-agentcore:us-west-2:111122223333:runtime/assistant-a1b2c3d4e5/runtime-endpoint/build_1
+  temporalns-aws-agentcore:invocationRoleArn: arn:aws:iam::111122223333:role/temporal-invocation

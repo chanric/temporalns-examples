@@ -1,0 +1,15 @@
+name: temporalns-aws-agentcore-full
+description: Deploy a Temporal Worker on Amazon Bedrock AgentCore Runtime.
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
+packages:
+  temporalns:
+    source: terraform-provider
+    version: 1.5.1
+    parameters:
+      - registry.terraform.io/chanric/temporal-ns
+      - 0.3.0
+      - --provider-name
+      - temporalns

@@ -14,8 +14,11 @@ import json
 import re
 import sys
 
-# Pulumi's GCP package groups resources by module, which Terraform's type names don't follow.
-GOOGLE_TYPES = {
+# Pulumi module names can differ from the corresponding Terraform resource types.
+TERRAFORM_TYPES = {
+    "aws:s3/bucketObjectv2:BucketObjectv2": "aws_s3_object",
+    "aws:bedrock/agentcoreAgentRuntime:AgentcoreAgentRuntime": "aws_bedrockagentcore_agent_runtime",
+    "aws:bedrock/agentcoreAgentRuntimeEndpoint:AgentcoreAgentRuntimeEndpoint": "aws_bedrockagentcore_agent_runtime_endpoint",
     "gcp:cloudrunv2/workerPool:WorkerPool": "google_cloud_run_v2_worker_pool",
     "gcp:projects/iAMMember:IAMMember": "google_project_iam_member",
     "gcp:secretmanager/secretIamMember:SecretIamMember": "google_secret_manager_secret_iam_member",
@@ -34,8 +37,8 @@ def terraform_types(plan):
 
 def pulumi_token_to_terraform_type(token):
     """Map a bridged token like aws:iam/rolePolicy:RolePolicy to aws_iam_role_policy."""
-    if token in GOOGLE_TYPES:
-        return GOOGLE_TYPES[token]
+    if token in TERRAFORM_TYPES:
+        return TERRAFORM_TYPES[token]
     package, module_path, _ = token.split(":")
     module, _, member = module_path.partition("/")
     snake = re.sub(r"(?<!^)(?=[A-Z])", "_", member).lower()
