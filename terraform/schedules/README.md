@@ -20,7 +20,7 @@ resume them in Temporal and later applies preserve that choice. All target
 You can inspect the Schedules before starting a Worker. To run the Workflow,
 point `task_queue` at a Worker that registers `TimingWorkflow`.
 
-See the [Schedule resource schema](https://registry.terraform.io/providers/chanric/temporal-ns/0.1.0/docs/resources/schedule)
+See the [Schedule resource schema](https://registry.terraform.io/providers/chanric/temporal-ns/0.2.0/docs/resources/schedule)
 for all supported fields.
 
 ## Try it locally

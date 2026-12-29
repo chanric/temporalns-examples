@@ -27,10 +27,10 @@ Pulumi project with its own stacks and generated SDK.
 
 ## Prerequisites
 
-Each example's README lists what it needs. `terraform init` installs the
-provider from the
-[Terraform Registry](https://registry.terraform.io/providers/chanric/temporal-ns/latest).
-For Pulumi, `make pulumi-sdk` downloads the same release from GitHub.
+Each example's README lists what it needs. The Terraform examples install the
+`0.2.x` release line from the
+[Terraform Registry](https://registry.terraform.io/providers/chanric/temporal-ns/0.2.0).
+For Pulumi, `make pulumi-sdk` downloads `0.2.0` from GitHub by default.
 
 To try a local provider checkout:
 

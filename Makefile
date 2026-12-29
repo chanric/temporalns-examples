@@ -1,4 +1,4 @@
-PROVIDER_VERSION ?= 0.1.0
+PROVIDER_VERSION ?= 0.2.0
 # Set PROVIDER_DIR to build a local provider checkout instead of downloading PROVIDER_VERSION.
 PROVIDER_DIR ?=
 PROVIDER_RELEASE := https://github.com/chanric/terraform-provider-temporal-ns/releases/download/v$(PROVIDER_VERSION)
