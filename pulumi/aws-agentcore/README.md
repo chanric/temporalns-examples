@@ -1,7 +1,5 @@
 # Register an Amazon Bedrock AgentCore Worker with Pulumi
 
-**Preview.** [Set up the provider checkout](../../README.md#agentcore-preview) before building the SDK.
-
 To deploy the Worker, Runtime, IAM roles, and Schedule together, use the
 [full AgentCore example](../aws-agentcore-full/README.md).
 
@@ -12,10 +10,10 @@ as the Terraform example. Wait for the endpoint to reach `READY` before
 running `pulumi up`. Choose one tool to manage a given Deployment.
 
 Install Node.js 22 or later and the Pulumi CLI. From `pulumi/aws-agentcore`,
-build the preview SDK and create a local stack.
+install the SDK pinned in `Pulumi.yaml` and create a local stack.
 
 ```bash
-make -C ../.. pulumi-sdk PROVIDER_DIR="${PROVIDER_DIR:?Set PROVIDER_DIR to the preview provider checkout}" PULUMI_EXAMPLES=pulumi/aws-agentcore
+pulumi install
 npm run typecheck
 pulumi login --local
 cp Pulumi.example.yaml Pulumi.dev.yaml

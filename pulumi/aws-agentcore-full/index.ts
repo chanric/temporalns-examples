@@ -134,7 +134,6 @@ const invoke = new aws.iam.RolePolicy("invocation", {
 const version = new temporalns.WorkerDeploymentVersion("worker", {
     deploymentName: deployment.name,
     buildId,
-    waitForTaskQueues: true,
     agentCore: {
         endpointArn: endpoint.agentRuntimeEndpointArn,
         invocationRoleArn: invocation.arn,

@@ -14,7 +14,6 @@ const deployment = new temporalns.WorkerDeployment("worker", {
 const version = new temporalns.WorkerDeploymentVersion("worker", {
     deploymentName: deployment.name,
     buildId: config.require("buildId"),
-    waitForTaskQueues: true,
     agentCore: {
         endpointArn: config.require("endpointArn"),
         invocationRoleArn: config.require("invocationRoleArn"),

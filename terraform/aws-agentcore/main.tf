@@ -18,7 +18,6 @@ resource "temporalns_worker_deployment_version" "worker" {
   deployment_name = temporalns_worker_deployment.worker.name
   build_id        = var.build_id
 
-  wait_for_task_queues = true
   agent_core = {
     endpoint_arn        = var.endpoint_arn
     invocation_role_arn = var.invocation_role_arn

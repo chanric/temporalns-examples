@@ -1,7 +1,5 @@
 # Deploy a Temporal Worker on Amazon Bedrock AgentCore with Pulumi
 
-**Preview.** [Set up the provider checkout](../../README.md#agentcore-preview) before building the SDK.
-
 [index.ts](index.ts) deploys the Worker ZIP, S3 bucket, IAM roles, Runtime,
 named endpoint, Temporal Worker Deployment, Current version, and paused
 Schedule. To connect an existing endpoint, use the
@@ -22,7 +20,7 @@ From `pulumi/aws-agentcore-full`, build the Worker and generate the SDK.
 
 ```bash
 make -C ../.. agentcore
-make -C ../.. pulumi-sdk PROVIDER_DIR="${PROVIDER_DIR:?Set PROVIDER_DIR to the preview provider checkout}" PULUMI_EXAMPLES=pulumi/aws-agentcore-full
+pulumi install
 npm run typecheck
 pulumi login --local
 cp Pulumi.example.yaml Pulumi.dev.yaml

@@ -1,11 +1,9 @@
 # Temporal examples for Terraform and Pulumi
 
 Manage Schedules and Worker Deployments in an existing Temporal Namespace
-with [`chanric/temporal-ns`](https://registry.terraform.io/providers/chanric/temporal-ns/0.2.0).
+with [`chanric/temporal-ns`](https://registry.terraform.io/providers/chanric/temporal-ns/0.3.0).
 Both tools download the compiled provider. You can use it without cloning
 the provider repository or building it yourself.
-
-**AgentCore preview.** The two AgentCore examples require a [local build](#agentcore-preview) until 0.3.0 is published.
 
 ## Use your own project
 
@@ -14,7 +12,7 @@ the provider repository or building it yourself.
 Run this command in the directory containing `Pulumi.yaml`.
 
 ```bash
-pulumi package add terraform-provider registry.terraform.io/chanric/temporal-ns 0.2.0
+pulumi package add terraform-provider registry.terraform.io/chanric/temporal-ns 0.3.0
 ```
 
 Pulumi generates `@pulumi/temporal-ns` locally. [Create a paused Schedule in TypeScript](pulumi/README.md#add-temporal-to-your-project).
@@ -43,7 +41,7 @@ cloud resources that can incur charges.
 | A Worker rollout on Google Cloud Run | [Cloud Run](terraform/cloud-run/README.md) | [Cloud Run](pulumi/cloud-run/README.md) |
 
 Each walkthrough lists its prerequisites. The Pulumi examples use
-`make pulumi-sdk` to generate
+`pulumi install` for AgentCore and `make pulumi-sdk` for the other projects to generate
 [the examples' `@pulumi/temporalns` package](pulumi/README.md#package-names).
 
 ## Repository layout
@@ -61,58 +59,7 @@ Run these commands from the repository root.
 | --- | --- |
 | `make agentcore` | The ARM64 Worker and Python launcher in `dist/agentcore.zip`. |
 | `make lambda` | The Lambda Worker ZIP, `dist/worker.zip`. |
-| `make pulumi-sdk` | The Schedules, Lambda and Cloud Run SDKs from the released provider. Add `PULUMI_EXAMPLES=pulumi/cloud-run` to build one example, or `PROVIDER_VERSION` to use another release. |
-
-## AgentCore preview
-
-From the examples repository root, clone the provider into the ignored
-`dist/` directory. Use the same shell for the walkthrough.
-
-```bash
-mkdir -p dist
-git clone https://github.com/chanric/terraform-provider-temporal-ns.git dist/provider-src
-export PROVIDER_DIR="$PWD/dist/provider-src"
-```
-
-If you already have a checkout of the provider's main branch, set
-`PROVIDER_DIR` to its absolute path instead.
-
-### Terraform preview
-
-Build a local mirror for the two AgentCore examples. Other providers still
-come from the Registry.
-
-```bash
-mirror="$PWD/dist/mirror"
-platform="$(go env GOOS)_$(go env GOARCH)"
-target="$mirror/registry.terraform.io/chanric/temporal-ns/0.3.0/$platform"
-mkdir -p "$target"
-(cd "$PROVIDER_DIR" && go build -o "$target/terraform-provider-temporal-ns_v0.3.0" .)
-export TF_CLI_CONFIG_FILE="$PWD/dist/agentcore.tfrc"
-cat > "$TF_CLI_CONFIG_FILE" <<EOF
-provider_installation {
-  filesystem_mirror {
-    path = "$mirror"
-    include = ["chanric/temporal-ns"]
-  }
-  direct {
-    exclude = ["chanric/temporal-ns"]
-  }
-}
-EOF
-```
-
-Continue with [registration](terraform/aws-agentcore/README.md) or the
-[full deployment](terraform/aws-agentcore-full/README.md). Use a separate
-shell for the stable examples. Keep the local mirror's lockfile changes
-out of commits.
-
-### Pulumi preview
-
-Continue with [registration](pulumi/aws-agentcore/README.md) or the
-[full deployment](pulumi/aws-agentcore-full/README.md). The local SDK command
-in each walkthrough updates `Pulumi.yaml` to use the local binary.
-Keep that change local.
+| `make pulumi-sdk` | All five SDKs from the released provider. Add `PULUMI_EXAMPLES=pulumi/cloud-run` to build one example, or `PROVIDER_VERSION` to use another release. |
 
 ## Test a local provider build
 

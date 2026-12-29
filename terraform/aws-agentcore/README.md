@@ -1,7 +1,5 @@
 # Register an Amazon Bedrock AgentCore Worker with Terraform
 
-**Preview.** [Set up the local provider mirror](../../README.md#agentcore-preview) before running `terraform init`.
-
 To deploy the Worker, Runtime, IAM roles, and Schedule together, use the
 [full AgentCore example](../aws-agentcore-full/README.md).
 

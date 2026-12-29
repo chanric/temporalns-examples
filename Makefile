@@ -1,4 +1,4 @@
-PROVIDER_VERSION ?= 0.2.0
+PROVIDER_VERSION ?= 0.3.0
 # Set PROVIDER_DIR to build a local provider checkout instead of downloading PROVIDER_VERSION.
 PROVIDER_DIR ?=
 PROVIDER_RELEASE := https://github.com/chanric/terraform-provider-temporal-ns/releases/download/v$(PROVIDER_VERSION)
@@ -8,10 +8,6 @@ PROVIDER_BINARY := $(abspath dist/pulumi-provider)/terraform-provider-temporalns
 PULUMI ?= pulumi
 AGENTCORE_PROJECTS := pulumi/aws-agentcore pulumi/aws-agentcore-full
 PULUMI_EXAMPLES := $(patsubst %/Pulumi.yaml,%,$(wildcard pulumi/*/Pulumi.yaml))
-# AgentCore requires the preview provider until 0.3.0 is published.
-ifeq ($(strip $(PROVIDER_DIR))$(PROVIDER_VERSION),0.2.0)
-PULUMI_EXAMPLES := $(filter-out $(AGENTCORE_PROJECTS),$(PULUMI_EXAMPLES))
-endif
 SELECTED_AGENTCORE := $(filter $(abspath $(AGENTCORE_PROJECTS)),$(abspath $(PULUMI_EXAMPLES)))
 BRIDGE := terraform-provider@1.5.1
 REGISTRY_PROVIDER := registry.terraform.io/chanric/temporal-ns "$(PROVIDER_VERSION)" --provider-name temporalns

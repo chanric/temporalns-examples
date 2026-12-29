@@ -1,7 +1,5 @@
 # Deploy a Temporal Worker on Amazon Bedrock AgentCore with Terraform
 
-**Preview.** [Set up the local provider mirror](../../README.md#agentcore-preview) before running `terraform init`.
-
 Use this example for a single Worker build. If you already have a Runtime
 endpoint and invocation role, use the [registration example](../aws-agentcore/README.md).
 The [Pulumi project](../../pulumi/aws-agentcore-full/README.md) deploys the same resources.
@@ -74,8 +72,8 @@ to the test Namespace.
 
 ## Deploy
 
-Run from `terraform/aws-agentcore-full`. Terraform installs AWS and Random
-from the Registry and Temporal from the local mirror.
+Run from `terraform/aws-agentcore-full`. Terraform installs the AWS, Random
+and Temporal Namespace providers from the Registry.
 
 ```bash
 make -C ../.. agentcore

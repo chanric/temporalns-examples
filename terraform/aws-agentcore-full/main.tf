@@ -71,9 +71,8 @@ resource "aws_bedrockagentcore_agent_runtime_endpoint" "worker" {
 }
 
 resource "temporalns_worker_deployment_version" "worker" {
-  deployment_name      = local.name
-  build_id             = var.build_id
-  wait_for_task_queues = true
+  deployment_name = local.name
+  build_id        = var.build_id
   agent_core = {
     endpoint_arn        = aws_bedrockagentcore_agent_runtime_endpoint.worker.agent_runtime_endpoint_arn
     invocation_role_arn = aws_iam_role.invocation.arn

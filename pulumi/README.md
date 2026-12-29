@@ -1,7 +1,7 @@
 # Use Temporal with Pulumi and TypeScript
 
 To add Temporal to your own project, you need the [Pulumi CLI](https://www.pulumi.com/docs/iac/download-install/),
-Node.js and npm. Pulumi downloads the compiled [Temporal Namespace provider](https://registry.terraform.io/providers/chanric/temporal-ns/0.2.0).
+Node.js and npm. Pulumi downloads the compiled [Temporal Namespace provider](https://registry.terraform.io/providers/chanric/temporal-ns/0.3.0).
 You only need the provider address. No source checkout, Terraform CLI or Go build is required.
 
 Already cloned this repository? [Run one of the examples](#run-an-example).
@@ -15,7 +15,7 @@ open the directory containing `Pulumi.yaml`.
 Run this once per project.
 
 ```bash
-pulumi package add terraform-provider registry.terraform.io/chanric/temporal-ns 0.2.0
+pulumi package add terraform-provider registry.terraform.io/chanric/temporal-ns 0.3.0
 ```
 
 The explicit hostname selects the Terraform Registry. Pulumi reads the
@@ -83,7 +83,7 @@ cd temporalns-examples
 ### Package names
 
 The examples import `@pulumi/temporalns` without a hyphen. Both AgentCore
-examples use the [preview provider](../README.md#agentcore-preview).
+examples pin the Registry provider in `Pulumi.yaml` and use `pulumi install`.
 The other examples use `make pulumi-sdk` to download the released binary
 from GitHub, check its SHA-256 checksum and generate `sdks/temporalns`.
 
@@ -98,5 +98,5 @@ To use the examples' exact import in a new project instead, choose this
 command in place of the first one.
 
 ```bash
-pulumi package add terraform-provider -- registry.terraform.io/chanric/temporal-ns 0.2.0 --provider-name temporalns
+pulumi package add terraform-provider -- registry.terraform.io/chanric/temporal-ns 0.3.0 --provider-name temporalns
 ```
