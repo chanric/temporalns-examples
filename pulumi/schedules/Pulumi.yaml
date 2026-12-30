@@ -9,4 +9,7 @@ packages:
     source: terraform-provider
     version: 1.5.1
     parameters:
-      - ./bin/terraform-provider-temporalns
+      - registry.terraform.io/chanric/temporal-ns
+      - 0.3.0
+      - --provider-name
+      - temporalns

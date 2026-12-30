@@ -2,8 +2,9 @@
 
 Manage Schedules and Worker Deployments in an existing Temporal Namespace
 with [`chanric/temporal-ns`](https://registry.terraform.io/providers/chanric/temporal-ns/0.3.0).
-Both tools download the compiled provider. You can use it without cloning
-the provider repository or building it yourself.
+All five examples use the published provider. Run `terraform init` in a
+Terraform example or `pulumi install` in a Pulumi example. Neither requires
+a checkout of the provider source.
 
 ## Use your own project
 
@@ -40,9 +41,19 @@ cloud resources that can incur charges.
 | Register an existing AgentCore endpoint | [Register](terraform/aws-agentcore/README.md) | [Register](pulumi/aws-agentcore/README.md) |
 | A Worker rollout on Google Cloud Run | [Cloud Run](terraform/cloud-run/README.md) | [Cloud Run](pulumi/cloud-run/README.md) |
 
-Each walkthrough lists its prerequisites. The Pulumi examples use
-`pulumi install` for AgentCore and `make pulumi-sdk` for the other projects to generate
+Each walkthrough lists its prerequisites. To check a Pulumi example without
+deploying, run these commands from the repository root. Replace `schedules`
+with the directory of your choice.
+
+```bash
+cd pulumi/schedules
+pulumi install
+npm run typecheck
+```
+
+Pulumi reads the Registry address and version from `Pulumi.yaml` and generates
 [the examples' `@pulumi/temporalns` package](pulumi/README.md#package-names).
+The Lambda and full AgentCore demos also build Worker ZIPs before deployment.
 
 ## Repository layout
 
@@ -59,14 +70,16 @@ Run these commands from the repository root.
 | --- | --- |
 | `make agentcore` | The ARM64 Worker and Python launcher in `dist/agentcore.zip`. |
 | `make lambda` | The Lambda Worker ZIP, `dist/worker.zip`. |
-| `make pulumi-sdk` | All five SDKs from the released provider. Add `PULUMI_EXAMPLES=pulumi/cloud-run` to build one example, or `PROVIDER_VERSION` to use another release. |
+| `make pulumi-sdk` | Refresh all five projects from the Registry. Use `PULUMI_EXAMPLES=pulumi/cloud-run` to select one or `PROVIDER_VERSION` to pin another release. |
 
 ## Test a local provider build
 
 For contributors working on the provider itself, follow the
 [Terraform local build steps](https://github.com/chanric/terraform-provider-temporal-ns#run-a-local-build)
 or run `make pulumi-sdk PROVIDER_DIR=/path/to/terraform-provider-temporal-ns`
-from this repository's root to test a local checkout with Pulumi.
+from this repository's root to test a local checkout with Pulumi. This changes
+the selected projects' `Pulumi.yaml` files. Run `make pulumi-sdk` with
+`PROVIDER_DIR` unset to restore the Registry pins before committing.
 
 ## Check parity
 

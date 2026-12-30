@@ -15,19 +15,21 @@ same Schedule IDs.
 
 To use the provider in your own project, [add it directly from the Registry](../README.md#add-temporal-to-your-project).
 To run these five Schedules, [clone the examples](../README.md#run-an-example).
-The Makefile downloads the published provider. It uses Go to identify your
-platform.
 
-Install Node.js 22 or later, Go, Make, `curl`, `unzip`, `shasum`, the Temporal CLI
-and the Pulumi CLI. Start a local Temporal server in one terminal with
-`temporal server start-dev`. From
-`pulumi/schedules` in another terminal, generate the SDK and create a local
-stack. Pulumi prompts for a passphrase for the local stack.
+Install Node.js 22 or later, npm, the Temporal CLI and the Pulumi CLI.
+Start a local Temporal server in one terminal with `temporal server start-dev`.
+In another terminal, open `pulumi/schedules`. Pulumi reads the provider
+version from [Pulumi.yaml](Pulumi.yaml) and generates the TypeScript SDK.
 
 ```bash
 unset TEMPORAL_API_KEY
-make -C ../.. pulumi-sdk PULUMI_EXAMPLES=pulumi/schedules
-npm ci
+pulumi install
+npm run typecheck
+```
+
+After the checks pass, create a local stack. Pulumi prompts for a passphrase.
+
+```bash
 pulumi login --local
 cp Pulumi.example.yaml Pulumi.schedules.yaml
 pulumi stack init schedules

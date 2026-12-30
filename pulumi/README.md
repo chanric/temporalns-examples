@@ -1,7 +1,7 @@
 # Use Temporal with Pulumi and TypeScript
 
 To add Temporal to your own project, you need the [Pulumi CLI](https://www.pulumi.com/docs/iac/download-install/),
-Node.js and npm. Pulumi downloads the compiled [Temporal Namespace provider](https://registry.terraform.io/providers/chanric/temporal-ns/0.3.0).
+Node.js 22 or later and npm. Pulumi downloads the compiled [Temporal Namespace provider](https://registry.terraform.io/providers/chanric/temporal-ns/0.3.0).
 You only need the provider address. No source checkout, Terraform CLI or Go build is required.
 
 Already cloned this repository? [Run one of the examples](#run-an-example).
@@ -77,15 +77,25 @@ cd temporalns-examples
 | --- | --- |
 | [Schedules](schedules/README.md) | Create five paused Schedules on a local Temporal server. |
 | [AWS Lambda](aws-lambda/README.md) | Publish a Go Worker and trigger it from a Schedule. |
-| [Amazon Bedrock AgentCore](aws-agentcore-full/README.md) | Deploy a Runtime and Worker or [register an existing endpoint](aws-agentcore/README.md). |
+| [Amazon Bedrock AgentCore](aws-agentcore-full/README.md) | Deploy a Runtime, Worker and Schedule. |
+| [Existing AgentCore endpoint](aws-agentcore/README.md) | Register a running endpoint as a Worker Deployment Version. |
 | [Google Cloud Run](cloud-run/README.md) | Roll out a new Worker Build ID while a Schedule runs. |
+
+From the repository root, choose a directory from the table and check the
+program before creating a stack. These commands use Schedules.
+
+```bash
+cd pulumi/schedules
+pulumi install
+npm run typecheck
+```
 
 ### Package names
 
-The examples import `@pulumi/temporalns` without a hyphen. Both AgentCore
-examples pin the Registry provider in `Pulumi.yaml` and use `pulumi install`.
-The other examples use `make pulumi-sdk` to download the released binary
-from GitHub, check its SHA-256 checksum and generate `sdks/temporalns`.
+All five examples pin `chanric/temporal-ns` version `0.3.0` in `Pulumi.yaml`.
+The `version: 1.5.1` line selects the Pulumi Terraform bridge. The parameters
+select the Terraform provider and set `--provider-name temporalns`, so Pulumi
+generates `sdks/temporalns` and the examples import `@pulumi/temporalns`.
 
 If you copy example code into a project that used the Registry command above,
 keep the local variable name and change just the import path.
@@ -98,5 +108,5 @@ To use the examples' exact import in a new project instead, choose this
 command in place of the first one.
 
 ```bash
-pulumi package add terraform-provider -- registry.terraform.io/chanric/temporal-ns 0.3.0 --provider-name temporalns
+pulumi package add terraform-provider@1.5.1 -- registry.terraform.io/chanric/temporal-ns 0.3.0 --provider-name temporalns
 ```

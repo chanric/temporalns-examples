@@ -1,9 +1,9 @@
 PROVIDER_VERSION ?= 0.3.0
-# Set PROVIDER_DIR to build a local provider checkout instead of downloading PROVIDER_VERSION.
+# Set PROVIDER_DIR to test a local build in place of the Registry package.
 PROVIDER_DIR ?=
 PROVIDER_RELEASE := https://github.com/chanric/terraform-provider-temporal-ns/releases/download/v$(PROVIDER_VERSION)
 PROVIDER_FILES := terraform-provider-temporal-ns_$(PROVIDER_VERSION)
-PROVIDER_ZIP := $(PROVIDER_FILES)_$(shell go env GOOS)_$(shell go env GOARCH).zip
+PROVIDER_ZIP = $(PROVIDER_FILES)_$(shell go env GOOS)_$(shell go env GOARCH).zip
 PROVIDER_BINARY := $(abspath dist/pulumi-provider)/terraform-provider-temporalns
 PULUMI ?= pulumi
 AGENTCORE_PROJECTS := pulumi/aws-agentcore pulumi/aws-agentcore-full
@@ -39,27 +39,26 @@ endif
 		mkdir -p "$$example/bin" && cp "$(PROVIDER_BINARY)" "$$example/bin/" || exit 1; \
 	done
 
-# Keep the AgentCore projects pinned to the Registry on release builds.
-REGISTRY_EXAMPLES := $(if $(strip $(PROVIDER_DIR)),,$(SELECTED_AGENTCORE))
-BINARY_EXAMPLES := $(filter-out $(REGISTRY_EXAMPLES),$(abspath $(PULUMI_EXAMPLES)))
+# Re-pin the selected projects, including any that previously used a local build.
+ifeq ($(strip $(PROVIDER_DIR)),)
+SDK_SOURCE := -- $(REGISTRY_PROVIDER)
+else
 pulumi-sdk: pulumi-provider
-ifneq ($(BINARY_EXAMPLES),)
-	for example in $(BINARY_EXAMPLES); do \
-		(cd "$$example" && $(PULUMI) package add terraform-provider ./bin/terraform-provider-temporalns) || exit 1; \
-	done
-endif
-ifneq ($(REGISTRY_EXAMPLES),)
-	for example in $(REGISTRY_EXAMPLES); do \
-		(cd "$$example" && $(PULUMI) package add $(BRIDGE) -- $(REGISTRY_PROVIDER)) || exit 1; \
-	done
+SDK_SOURCE := ./bin/terraform-provider-temporalns
 endif
 
-# Pin both projects to a published provider while keeping the temporalns package name.
-pulumi-agentcore-release:
-	$(PULUMI) package get-schema $(BRIDGE) -- $(REGISTRY_PROVIDER) | node pulumi/check-agentcore.mjs
-	for example in $(AGENTCORE_PROJECTS); do \
-		(cd "$$example" && $(PULUMI) package add $(BRIDGE) -- $(REGISTRY_PROVIDER)) || exit 1; \
+pulumi-sdk:
+ifeq ($(strip $(PROVIDER_DIR)),)
+ifneq ($(SELECTED_AGENTCORE),)
+	$(PULUMI) package get-schema $(BRIDGE) $(SDK_SOURCE) | node pulumi/check-agentcore.mjs
+endif
+endif
+	for example in $(PULUMI_EXAMPLES); do \
+		(cd "$$example" && $(PULUMI) package add $(BRIDGE) $(SDK_SOURCE)) || exit 1; \
 	done
+
+pulumi-agentcore-release:
+	$(MAKE) pulumi-sdk PROVIDER_DIR= PULUMI_EXAMPLES="$(AGENTCORE_PROJECTS)"
 
 # AgentCore direct deployment starts the Go Worker through main.py.
 agentcore:

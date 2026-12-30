@@ -9,12 +9,21 @@ Use the [same Temporal Namespace and AWS prerequisites](../../terraform/aws-agen
 as the Terraform example. Wait for the endpoint to reach `READY` before
 running `pulumi up`. Choose one tool to manage a given Deployment.
 
-Install Node.js 22 or later and the Pulumi CLI. From `pulumi/aws-agentcore`,
-install the SDK pinned in `Pulumi.yaml` and create a local stack.
+To use AgentCore in your own project, [add the provider from the Registry](../README.md#add-temporal-to-your-project).
+For this walkthrough, [clone the examples](../README.md#run-an-example).
+You can skip the Terraform CLI.
+
+Install Node.js 22 or later, npm and the Pulumi CLI. From `pulumi/aws-agentcore`,
+install the provider pinned in [Pulumi.yaml](Pulumi.yaml) and check the program.
 
 ```bash
 pulumi install
 npm run typecheck
+```
+
+After the checks pass, create a local stack.
+
+```bash
 pulumi login --local
 cp Pulumi.example.yaml Pulumi.dev.yaml
 pulumi stack init dev
