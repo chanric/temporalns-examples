@@ -26,8 +26,11 @@ type Timing struct {
 	FinishedAt         time.Time
 }
 
+// TimingWorkflow reports which build ran and how long the Workflow took.
 func TimingWorkflow(ctx workflow.Context, submittedAt time.Time) (Timing, error) {
 	workflowInfo := workflow.GetInfo(ctx)
+	// A direct client supplies its submission time. Schedules pass null, which
+	// decodes to the zero time, so look up the scheduled time in the search attributes.
 	if submittedAt.IsZero() {
 		submittedAt = workflowInfo.WorkflowStartTime
 		if scheduledAt, found := workflow.GetTypedSearchAttributes(ctx).GetTime(scheduledStartTimeKey); found {
@@ -49,6 +52,8 @@ func TimingWorkflow(ctx workflow.Context, submittedAt time.Time) (Timing, error)
 		"worker_started_at", timing.WorkerStartedAt)
 	logger.Info("Worker release", "build_id", timing.BuildID, "message", timing.Message)
 
+	// A durable timer creates another Workflow Task when it fires.
+	// The AgentCore demo checks the build on each completed task.
 	if err := workflow.Sleep(ctx, 5*time.Second); err != nil {
 		return Timing{}, err
 	}

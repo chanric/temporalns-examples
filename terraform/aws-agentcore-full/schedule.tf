@@ -1,3 +1,5 @@
+# demo.py triggers one run on demand while the daily Schedule stays paused.
+# The null argument tells TimingWorkflow to use the scheduled start time.
 resource "temporalns_schedule" "timing_demo" {
   schedule_id        = "${temporalns_worker_deployment.worker.name}-timing"
   workflow_id        = "${temporalns_worker_deployment.worker.name}-timing"

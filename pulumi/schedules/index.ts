@@ -11,6 +11,8 @@ const temporal = new temporalns.Provider("temporalns", {
     namespace: config.get("temporalNamespace") ?? "default",
 });
 
+// Each Schedule passes one null argument. TimingWorkflow uses the scheduled
+// start time when the caller supplies no timestamp.
 new temporalns.Schedule("business-calendar", {
     scheduleId: "example-business-calendar",
     workflowId: "example-business-calendar",
@@ -18,6 +20,7 @@ new temporalns.Schedule("business-calendar", {
     workflowArgsJson: JSON.stringify([null]),
     taskQueue,
 
+    // Run at 08:30 and 16:30 on New York weekdays. Exclude both times on each holiday.
     timeZone: "America/New_York",
     calendarsJson: JSON.stringify([
         { day_of_week: [1, 2, 3, 4, 5], hour: [8, 16], minute: [30] },
@@ -27,6 +30,7 @@ new temporalns.Schedule("business-calendar", {
         { month: [12], day_of_month: [25], hour: [8, 16], minute: [30] },
     ]),
 
+    // If a run is still open, queue at most one follow-up run.
     overlapPolicy: "BufferOne",
     startPaused: true,
 }, { provider: temporal });
@@ -38,11 +42,13 @@ new temporalns.Schedule("hourly-pilot", {
     workflowArgsJson: JSON.stringify([null]),
     taskQueue,
 
+    // Start five minutes past the hour, plus up to 90 seconds of jitter.
     intervals: ["1h/5m"],
     startAt: pilotStartAt,
     endAt: pilotEndAt,
     jitter: "90s",
 
+    // Catch up on the last 15 minutes after an outage. Stop after 12 automatic starts.
     overlapPolicy: "Skip",
     catchupWindow: "15m",
     actionLimit: 12,
@@ -56,11 +62,13 @@ new temporalns.Schedule("weekend-reconciliation", {
     workflowArgsJson: JSON.stringify([null]),
     taskQueue,
 
+    // Sunday is 0 and Saturday is 6. BufferAll queues every run that overlaps.
     daysOfWeeks: [0, 6],
     hour: 2,
     minute: 15,
     timeZone: "UTC",
 
+    // Set paused to false here to resume. The other Schedules can be resumed directly in Temporal.
     overlapPolicy: "BufferAll",
     paused: true,
 }, { provider: temporal });
@@ -72,6 +80,7 @@ new temporalns.Schedule("periodic-snapshot", {
     workflowArgsJson: JSON.stringify([null]),
     taskQueue,
 
+    // Run every six hours and add a snapshot at 12:30 UTC on the first of each month.
     intervals: ["6h"],
     crons: ["30 12 1 * *"],
     timeZone: "UTC",
@@ -87,12 +96,14 @@ new temporalns.Schedule("dashboard-refresh", {
     workflowArgsJson: JSON.stringify([null]),
     taskQueue,
 
+    // Refresh every ten minutes on weekdays and hourly on weekends, in London time.
     timeZone: "Europe/London",
     crons: [
         "*/10 9-16 * * MON-FRI",
         "0 9-16 * * SAT,SUN",
     ],
 
+    // Ask the previous refresh to cancel and wait for it to close before starting the next.
     overlapPolicy: "CancelOther",
     startPaused: true,
 }, { provider: temporal });

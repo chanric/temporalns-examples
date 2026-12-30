@@ -6,6 +6,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as random from "@pulumi/random";
 import * as temporalns from "@pulumi/temporalns";
 
+// Deploy one Worker build on AgentCore and give Temporal a named endpoint to invoke.
 const config = new pulumi.Config();
 const account = config.require("awsAccountId");
 const region = config.get("awsRegion") ?? "us-west-2";
@@ -23,6 +24,9 @@ if (!!secretArn === !!selfHosted) {
 }
 const buildId = config.require("buildId");
 const provider = new aws.Provider("aws", { region, allowedAccountIds: [account] });
+
+// For Cloud, the provider reads TEMPORAL_API_KEY. The Worker reads its own key
+// from Secrets Manager and needs access to the same Namespace.
 const temporal = new temporalns.Provider("temporalns", { endpoint: address, namespace });
 const deployment = new temporalns.WorkerDeployment("worker", {}, { provider: temporal });
 
@@ -37,6 +41,8 @@ const code = new aws.s3.BucketObjectv2("worker", {
 
 const runtimeName = deployment.name.apply(name =>
     "worker_" + createHash("sha256").update(`${name}:${buildId}`).digest("hex").slice(0, 16));
+
+// AgentCore assumes this role to fetch the Worker ZIP and read the Cloud secret.
 const execution = new aws.iam.Role("agentcore-worker", {
     assumeRolePolicy: pulumi.jsonStringify({
         Version: "2012-10-17",
@@ -68,6 +74,7 @@ const runtime = new aws.bedrock.AgentcoreAgentRuntime("worker", {
     agentRuntimeArtifact: {
         codeConfiguration: {
             code: { s3: { bucket: code.bucket, prefix: code.key } },
+            // main.py launches the Linux ARM64 Go binary bundled in the ZIP.
             runtime: "PYTHON_3_12",
             entryPoints: ["main.py"],
         },
@@ -76,7 +83,11 @@ const runtime = new aws.bedrock.AgentcoreAgentRuntime("worker", {
         networkMode: "VPC",
         networkModeConfig: { subnets: selfHosted.subnets, securityGroups: selfHosted.securityGroups },
     } : { networkMode: "PUBLIC" },
+    // These limits govern the AgentCore session. Inside it, each invocation
+    // gives the Go Worker another 30 seconds to poll for tasks.
     lifecycleConfigurations: [{ idleRuntimeSessionTimeout: 60, maxLifetime: 300 }],
+    // The Worker checks the Deployment name and Build ID on each invocation.
+    // The Schedule and Worker share a Task Queue named after the Deployment.
     environmentVariables: {
         TEMPORAL_ADDRESS: selfHosted?.workerAddress ?? address,
         TEMPORAL_NAMESPACE: namespace,
@@ -86,13 +97,16 @@ const runtime = new aws.bedrock.AgentcoreAgentRuntime("worker", {
         ...(secretArn ? { TEMPORAL_API_KEY_SECRET_ARN: secretArn } : {}),
     },
 }, { provider, dependsOn: [readCodeAndSecret] });
+
+// The endpoint ARN stays stable as configuration changes create new Runtime versions.
 const endpoint = new aws.bedrock.AgentcoreAgentRuntimeEndpoint("worker", {
     name: "worker",
     agentRuntimeId: runtime.agentRuntimeId,
     agentRuntimeVersion: runtime.agentRuntimeVersion,
 }, { provider });
 
-// Records the first deployed release, so a different Build ID or ZIP fails the preview.
+// Keep the original Build ID and ZIP hash in state. Repointing this endpoint at
+// different code could strand Workflows pinned to the original build.
 const release = { buildId, packageSha256: digest };
 const externalIdResource = new random.RandomUuid("external-id", { keepers: release }, { ignoreChanges: ["keepers"] });
 const externalId = pulumi.all([externalIdResource.result, externalIdResource.keepers]).apply(([result, deployed]) => {
@@ -101,6 +115,8 @@ const externalId = pulumi.all([externalIdResource.result, externalIdResource.kee
     }
     return result;
 });
+
+// Temporal assumes this role with the same External ID supplied at registration.
 const invocation = new aws.iam.Role("agentcore-invoke", {
     assumeRolePolicy: pulumi.jsonStringify({
         Version: "2012-10-17",
@@ -131,6 +147,7 @@ const invoke = new aws.iam.RolePolicy("invocation", {
     }),
 }, { provider });
 
+// Registration invokes the endpoint, so the invoke policy must already be attached.
 const version = new temporalns.WorkerDeploymentVersion("worker", {
     deploymentName: deployment.name,
     buildId,
@@ -140,12 +157,16 @@ const version = new temporalns.WorkerDeploymentVersion("worker", {
         externalId,
     },
 }, { provider: temporal, dependsOn: [invoke] });
+
+// Route new Workflows to this build even when no Worker is polling between sessions.
 const current = new temporalns.WorkerDeploymentCurrent("worker", {
     deploymentName: version.deploymentName,
     buildId: version.buildId,
     allowNoPollers: true,
 }, { provider: temporal });
 
+// demo.py triggers one run on demand while the daily Schedule stays paused.
+// The null argument tells TimingWorkflow to use the scheduled start time.
 const schedule = new temporalns.Schedule("timing-demo", {
     scheduleId: pulumi.interpolate`${deployment.name}-timing`,
     workflowId: pulumi.interpolate`${deployment.name}-timing`,

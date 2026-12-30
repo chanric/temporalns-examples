@@ -3,6 +3,7 @@ resource "aws_cloudwatch_log_group" "worker" {
   retention_in_days = 7
 }
 
+# Publish an immutable version so the Build ID can refer to a qualified ARN.
 resource "aws_lambda_function" "worker" {
   function_name    = var.deployment_name
   filename         = local.package_path

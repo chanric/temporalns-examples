@@ -32,6 +32,7 @@ func main() {
 		},
 		WorkerStopTimeout: 8 * time.Second,
 	})
+	// Pin each run to its first build so this pool can drain after new runs switch builds.
 	cloudRunWorker.RegisterWorkflowWithOptions(demo.TimingWorkflow, workflow.RegisterOptions{
 		Name:               demo.WorkflowType,
 		VersioningBehavior: workflow.VersioningBehaviorPinned,

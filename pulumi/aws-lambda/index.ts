@@ -24,6 +24,7 @@ const awsProvider = new aws.Provider("aws", { region: awsRegion, allowedAccountI
 // Reads its API key from TEMPORAL_API_KEY.
 const temporal = new temporalns.Provider("temporalns", { endpoint: temporalAddress, namespace: temporalNamespace });
 
+// Publish a Lambda version for each Worker build. All builds poll the same Task Queue.
 const deployment = new temporalns.WorkerDeployment("worker", {}, { provider: temporal });
 
 const worker = new AwsLambdaWorker("aws-worker", {
@@ -37,6 +38,8 @@ const worker = new AwsLambdaWorker("aws-worker", {
     packagePath: path.join(__dirname, "..", "..", "dist", "worker.zip"),
 }, { providers: [awsProvider] });
 
+// Keep each Build ID mapped to its published Lambda version so pinned Workflows
+// can finish on the same code after a rollout.
 const lambdaArnByBuildId: Record<string, pulumi.Input<string>> = {
     ...retainedLambdaVersions,
     [buildId]: worker.lambdaFunctionArn,
@@ -46,6 +49,7 @@ const versions = Object.fromEntries(Object.entries(lambdaArnByBuildId).map(([ver
     new temporalns.WorkerDeploymentVersion(`worker-${versionBuildId}`, {
         deploymentName: deployment.name,
         buildId: versionBuildId,
+        // Temporal uses the Task Queue backlog to decide when to invoke this version.
         scalingGroup: {
             lambdaFunctionArn,
             invocationRoleArn: worker.invocationRoleArn,
@@ -56,12 +60,16 @@ const versions = Object.fromEntries(Object.entries(lambdaArnByBuildId).map(([ver
     }, { provider: temporal }),
 ]));
 
+// Route new Workflows to the selected build. Lambda may have no active pollers
+// until Temporal invokes the function.
 const current = new temporalns.WorkerDeploymentCurrent("worker", {
     deploymentName: versions[buildId].deploymentName,
     buildId: versions[buildId].buildId,
     allowNoPollers: true,
 }, { provider: temporal });
 
+// demo.py triggers one run on demand while the daily Schedule stays paused.
+// The null argument tells TimingWorkflow to use the scheduled start time.
 const schedule = new temporalns.Schedule("timing-demo", {
     scheduleId: pulumi.interpolate`${deployment.name}-timing`,
     workflowId: pulumi.interpolate`${deployment.name}-timing`,

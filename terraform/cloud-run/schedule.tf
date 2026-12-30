@@ -1,3 +1,5 @@
+# Pause only on creation so the Schedule can keep running across a rollout.
+# The null argument tells TimingWorkflow to use the scheduled start time.
 resource "temporalns_schedule" "timing_demo" {
   schedule_id        = "${local.task_queue}-timing"
   workflow_id        = "${local.task_queue}-timing"

@@ -56,6 +56,7 @@ const invokerGrants = [
     }, google),
 ];
 
+// Each pool runs one build. Keep the old pool until its pinned Workflows finish.
 const releases = Object.fromEntries(Object.entries(workerImages).map(([buildId, image]) => {
     const pool = new gcp.cloudrunv2.WorkerPool(`worker-${buildId}`, {
         name: pulumi.interpolate`temporal-${deploymentSuffix}-${sha256Prefix(buildId, 10)}`,
@@ -105,12 +106,15 @@ const releases = Object.fromEntries(Object.entries(workerImages).map(([buildId, 
     return [buildId, { pool, version }];
 }));
 
+// Switch new Workflows to the selected pool. A pool at zero instances has no pollers.
 const current = new temporalns.WorkerDeploymentCurrent("worker", {
     deploymentName: releases[currentBuildId].version.deploymentName,
     buildId: releases[currentBuildId].version.buildId,
     allowNoPollers: true,
 }, temporal);
 
+// Pause only on creation so the Schedule can keep running across a rollout.
+// The null argument tells TimingWorkflow to use the scheduled start time.
 const schedule = new temporalns.Schedule("timing-demo", {
     scheduleId: pulumi.interpolate`${taskQueue}-timing`,
     workflowId: pulumi.interpolate`${taskQueue}-timing`,

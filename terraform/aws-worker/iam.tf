@@ -1,3 +1,4 @@
+# Lambda assumes this role to write Worker logs and read the Cloud API key.
 resource "aws_iam_role" "execution" {
   name = "${var.deployment_name}-execution"
   assume_role_policy = jsonencode({
@@ -35,6 +36,7 @@ resource "random_uuid" "invocation_external_id" {
   count = var.existing_invocation_role == null ? 1 : 0
 }
 
+# Temporal assumes this role with the External ID registered for the Worker version.
 module "temporal_invocation" {
   source = "git::https://github.com/temporalio/terraform-modules.git//modules/serverless-workers/aws/lambda?ref=4d827eb0edec2bbfdc9420412897f3d234876326"
   count  = var.existing_invocation_role == null ? 1 : 0

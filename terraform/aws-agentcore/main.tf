@@ -10,10 +10,14 @@ provider "temporalns" {
   namespace = var.temporal_namespace
 }
 
+# Register an existing AgentCore endpoint. The Worker running there must use
+# this Deployment name and Build ID.
 resource "temporalns_worker_deployment" "worker" {
   name = var.deployment_name
 }
 
+# Temporal invokes the endpoint during registration. The External ID must match
+# the condition in the invocation role's trust policy.
 resource "temporalns_worker_deployment_version" "worker" {
   deployment_name = temporalns_worker_deployment.worker.name
   build_id        = var.build_id
@@ -25,6 +29,7 @@ resource "temporalns_worker_deployment_version" "worker" {
   }
 }
 
+# Route new Workflows to this build even if the Worker has already scaled to zero.
 resource "temporalns_worker_deployment_current" "worker" {
   deployment_name  = temporalns_worker_deployment_version.worker.deployment_name
   build_id         = temporalns_worker_deployment_version.worker.build_id

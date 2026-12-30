@@ -7,10 +7,14 @@ const provider = new temporalns.Provider("temporalns", {
     namespace: config.require("temporalNamespace"),
 });
 
+// Register an existing AgentCore endpoint. The Worker running there must use
+// this Deployment name and Build ID.
 const deployment = new temporalns.WorkerDeployment("worker", {
     name: config.require("deploymentName"),
 }, { provider });
 
+// Temporal invokes the endpoint during registration. The External ID must match
+// the condition in the invocation role's trust policy.
 const version = new temporalns.WorkerDeploymentVersion("worker", {
     deploymentName: deployment.name,
     buildId: config.require("buildId"),
@@ -21,6 +25,7 @@ const version = new temporalns.WorkerDeploymentVersion("worker", {
     },
 }, { provider });
 
+// Route new Workflows to this build even if the Worker has already scaled to zero.
 new temporalns.WorkerDeploymentCurrent("worker", {
     deploymentName: version.deploymentName,
     buildId: version.buildId,

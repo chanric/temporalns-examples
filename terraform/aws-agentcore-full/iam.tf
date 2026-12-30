@@ -1,3 +1,4 @@
+# AgentCore assumes this role to fetch the Worker ZIP and read the Cloud secret.
 resource "aws_iam_role" "execution" {
   name_prefix = "agentcore-worker-"
   assume_role_policy = jsonencode({
@@ -27,7 +28,8 @@ resource "aws_iam_role_policy" "execution" {
 }
 
 resource "random_uuid" "external_id" {
-  # Records the first deployed release, so a different Build ID or ZIP fails the plan.
+  # Keep the original Build ID and ZIP hash in state. Repointing this endpoint at
+  # different code could strand Workflows pinned to the original build.
   keepers = local.release
   lifecycle {
     ignore_changes = [keepers]
@@ -38,6 +40,7 @@ resource "random_uuid" "external_id" {
   }
 }
 
+# Temporal assumes this role with the same External ID supplied at registration.
 resource "aws_iam_role" "invocation" {
   name_prefix = "agentcore-invoke-"
   assume_role_policy = jsonencode({
