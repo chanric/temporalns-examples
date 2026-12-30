@@ -57,6 +57,7 @@ func run() error {
 	return nil
 }
 
+// firstTaskTimes uses server timestamps to measure how long the first task waited for a Worker.
 func firstTaskTimes(ctx context.Context, c client.Client, execution client.WorkflowRun) (time.Time, time.Time, error) {
 	history := c.GetWorkflowHistory(ctx, execution.GetID(), execution.GetRunID(), false, enumspb.HISTORY_EVENT_FILTER_TYPE_ALL_EVENT)
 	var queuedAt time.Time

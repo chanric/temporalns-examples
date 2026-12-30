@@ -53,7 +53,7 @@ _demo_env() {
     return 1
   fi
   eval "$(mise env -s "$shell_name")"
-  for tool in temporal gcloud go; do
+  for tool in temporal gcloud; do
     if [ "$(command -v "$tool")" != "$(mise which "$tool" 2>/dev/null)" ]; then
       _demo_todo "tools" "$tool isn't the version in mise.toml. Run: mise trust && mise install"
       return 1
@@ -65,10 +65,10 @@ _demo_env() {
   export PULUMI_BACKEND_URL="${PULUMI_BACKEND_URL:-file://~}"
   export PULUMI_CONFIG_PASSPHRASE=""
 
-  if [ -d sdks/temporalns ] && [ -d node_modules/@pulumi/gcp ] && [ -x bin/terraform-provider-temporalns ]; then
+  if node -e 'require.resolve("@pulumi/temporalns"); require.resolve("@pulumi/gcp")' 2>/dev/null; then
     _demo_ok "SDK" "$PWD/sdks/temporalns"
   else
-    _demo_todo "SDK" "build it with the make command in README's one-time setup"
+    _demo_todo "SDK" "run: pulumi install && npm run typecheck"
   fi
 
   if ! pulumi stack --show-name >/dev/null 2>&1 </dev/null; then

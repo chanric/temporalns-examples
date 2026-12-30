@@ -1,3 +1,4 @@
+# Worker containers use this identity to read the Temporal API key.
 resource "google_service_account" "runner" {
   account_id = "temporal-runner-${local.deployment_suffix}"
 }
@@ -8,6 +9,7 @@ resource "google_secret_manager_secret_iam_member" "runner" {
   member    = google_service_account.runner.member
 }
 
+# Temporal Cloud impersonates this identity to resize the Worker Pools.
 resource "google_service_account" "invoker" {
   account_id = "temporal-invoker-${local.deployment_suffix}"
 }

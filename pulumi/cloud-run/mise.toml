@@ -1,5 +1,4 @@
 [tools]
 gcloud = "529.0.0"
-go = "1.26.10"
 # The mise package named "temporal" is the server and has no temporal command.
 "github:temporalio/cli" = "1.10.0"

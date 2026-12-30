@@ -7,11 +7,6 @@ walkthrough with `demo.py --tool pulumi`.
 For your own project, [add the provider from the Registry](../README.md#add-temporal-to-your-project).
 To run this demo, [clone the examples](../README.md#run-an-example).
 
-Pulumi uses the `chanric/temporal-ns` Terraform provider through its
-Terraform bridge. `make pulumi-sdk` downloads the released provider binary to
-`bin/` and generates a TypeScript SDK from its schema in `sdks/temporalns`,
-which `package.json` installs as `@pulumi/temporalns`.
-
 | File | Contents |
 | --- | --- |
 | [`index.ts`](index.ts) | Worker Deployment, a version for each registered Build ID, the Current route, and the Schedule. |
@@ -20,8 +15,8 @@ which `package.json` installs as `@pulumi/temporalns`.
 
 ## Prerequisites
 
-- Node.js, npm, the Pulumi CLI, Go 1.26 or later, Make, Python 3, `zip`,
-  `unzip`, `curl`, `shasum` and `jq`. Go builds the Lambda Worker.
+- Node.js 22 or later, npm, the Pulumi CLI, Go 1.26 or later, Make, Python 3,
+  `zip` and `jq`. Go builds the Lambda Worker.
 - The AWS CLI and an AWS profile selected with `AWS_PROFILE`.
 - A Temporal Cloud Namespace, the Temporal CLI and a Namespace API key.
   Store the key in the `apiKey` field of a Secrets Manager secret in the Lambda
@@ -31,14 +26,31 @@ The commands below keep state on your machine. A Pulumi Cloud account is optiona
 
 ## Create a stack
 
-Run the commands in this README from this directory. Build the Worker ZIP and
-the SDK, then create the stack:
+From `pulumi/aws-lambda`, build the Worker ZIP. Pulumi downloads the provider
+pinned in [Pulumi.yaml](Pulumi.yaml) and generates the TypeScript SDK.
 
 ```bash
-make -C ../.. lambda pulumi-sdk
-npm install
+make -C ../.. lambda
+pulumi install
+npm run typecheck
+```
+
+After the checks pass, choose a passphrase for your local stack. The demo
+script reads Pulumi output as JSON, so set the passphrase in the shell
+before running it. Type your passphrase at the prompt.
+
+```bash
 pulumi login --local
-export PULUMI_CONFIG_PASSPHRASE=<passphrase>
+printf 'Stack passphrase: '
+IFS= read -rs PULUMI_CONFIG_PASSPHRASE
+printf '\n'
+export PULUMI_CONFIG_PASSPHRASE
+```
+
+Create the stack. Replace the placeholders with your account and Namespace
+details before running the configuration commands.
+
+```bash
 pulumi stack init dev
 pulumi config set awsAccountId <12-digit-account-id>
 pulumi config set temporalAddress <namespace-endpoint>:7233
@@ -47,7 +59,7 @@ pulumi config set --plaintext temporalApiKeySecretArn <existing-secret-arn>
 ```
 
 The passphrase encrypts secrets in the stack's state, such as the invocation
-role's External ID. Keep it; every later command on the stack needs it.
+role's External ID. Save the passphrase for later commands on this stack.
 Pulumi flags the secret ARN as a likely secret, so set it with `--plaintext`.
 
 | Setting | Meaning |
@@ -140,9 +152,6 @@ after several minutes with no open Workflows pinned to it.
   `worker_versions`, and `schedule_id`, so `demo.py` reads either stack.
 - Each version resource is named `worker-<build ID>`, like Terraform's
   `for_each` key.
-
-To move to another provider release, rerun `make -C ../.. pulumi-sdk` with
-`PROVIDER_VERSION=<version>`.
 
 ## Tear down
 

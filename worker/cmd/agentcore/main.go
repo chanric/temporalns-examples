@@ -31,6 +31,7 @@ func startWorker(ctx context.Context, version worker.WorkerDeploymentVersion) (f
 		HostPort:  os.Getenv("TEMPORAL_ADDRESS"),
 		Namespace: os.Getenv("TEMPORAL_NAMESPACE"),
 	}
+	// Read the Cloud key when polling starts so a key rotation needs no new ZIP.
 	if arn := os.Getenv("TEMPORAL_API_KEY_SECRET_ARN"); arn != "" {
 		if err := awsworker.LoadAPIKey(&options, arn); err != nil {
 			return nil, err
@@ -118,6 +119,7 @@ func (s *session) handler() http.Handler {
 		}
 		s.mu.Lock()
 		defer s.mu.Unlock()
+		// Reuse the poller when AgentCore sends another invocation to this session.
 		if s.stop == nil {
 			s.busy.Store(true)
 			stop, err := s.start()
@@ -129,7 +131,7 @@ func (s *session) handler() http.Handler {
 			}
 			s.stop = stop
 		}
-		// Allow the five-second TimingWorkflow to finish before releasing the session.
+		// Keep polling long enough to handle the task that follows the five-second timer.
 		if s.timer != nil {
 			s.timer.Stop()
 		}
@@ -137,6 +139,7 @@ func (s *session) handler() http.Handler {
 		timer = time.AfterFunc(30*time.Second, func() {
 			s.mu.Lock()
 			defer s.mu.Unlock()
+			// A newer invocation may have extended the polling window while this callback waited.
 			if s.timer == timer {
 				s.stop()
 				s.stop = nil

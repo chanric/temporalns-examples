@@ -234,9 +234,9 @@ stay, so you can start over at step 1.
 
 ## One-time setup
 
-You need [mise](https://mise.jdx.dev), [Node.js](https://nodejs.org),
-[Pulumi](https://www.pulumi.com/docs/iac/download-install/), Docker, Make,
-Python 3, `curl`, `unzip`, `shasum` and the Google Cloud project described in the
+You need [mise](https://mise.jdx.dev), [Node.js](https://nodejs.org) 22 or later,
+[Pulumi](https://www.pulumi.com/docs/iac/download-install/), npm, Docker,
+Python 3 and the Google Cloud project described in the
 [Terraform demo's setup](../../terraform/cloud-run/README.md#one-time-setup). You don't
 need a Pulumi Cloud account.
 
@@ -252,11 +252,12 @@ need a Pulumi Cloud account.
    source ./env.sh
    ```
 
-2. Download the released provider, generate its TypeScript SDK, and install the npm
-   packages.
+2. Install the provider pinned in [Pulumi.yaml](Pulumi.yaml), generate its
+   SDK and check the program.
 
    ```bash
-   make -C ../.. pulumi-sdk PULUMI_EXAMPLES=pulumi/cloud-run
+   pulumi install
+   npm run typecheck
    ```
 
 3. Sign in to Google twice. The first sign-in is for `gcloud` and Docker, the

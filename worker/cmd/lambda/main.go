@@ -21,6 +21,7 @@ func main() {
 		log.Fatal("Set TEMPORAL_DEPLOYMENT_NAME and TEMPORAL_BUILD_ID")
 	}
 
+	// An invocation starts a Worker that polls Temporal for Workflow Tasks.
 	lambdaworker.RunWorker(deployment, func(options *lambdaworker.Options) error {
 		if secretARN := os.Getenv("TEMPORAL_API_KEY_SECRET_ARN"); secretARN != "" {
 			if err := awsworker.LoadAPIKey(&options.ClientOptions, secretARN); err != nil {

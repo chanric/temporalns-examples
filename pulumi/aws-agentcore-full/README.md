@@ -5,9 +5,16 @@ named endpoint, Temporal Worker Deployment, Current version, and paused
 Schedule. To connect an existing endpoint, use the
 [registration example](../aws-agentcore/README.md).
 
-Use the [same AWS and Temporal Cloud prerequisites](../../terraform/aws-agentcore-full/README.md#prerequisites)
-as the Terraform example. Install Node.js 22+ and the Pulumi CLI in place of
-the Terraform CLI. Export `AWS_PROFILE`. For Cloud, also export `TEMPORAL_API_KEY`.
+To use AgentCore in your own project, [add the provider from the Registry](../README.md#add-temporal-to-your-project).
+For this walkthrough, [clone the examples](../README.md#run-an-example).
+You can skip the Terraform CLI.
+
+Install Node.js 22 or later, npm, the Pulumi CLI, Go 1.26 or later, Make,
+`zip` and Python 3. Go builds the Worker ZIP. Pulumi downloads the provider
+pinned in [Pulumi.yaml](Pulumi.yaml).
+
+Follow the [AWS and Temporal prerequisites](../../terraform/aws-agentcore-full/README.md#prerequisites).
+Export `AWS_PROFILE`. For Cloud, also export `TEMPORAL_API_KEY`.
 
 Use an AWS-hosted Namespace with AgentCore enabled. [Temporal's Cloud guide](https://docs.temporal.io/production-deployment/worker-deployments/serverless-workers/agentcore#prerequisites)
 lists Temporal CLI 1.10.2 or later. The Worker connects directly
@@ -22,6 +29,11 @@ From `pulumi/aws-agentcore-full`, build the Worker and generate the SDK.
 make -C ../.. agentcore
 pulumi install
 npm run typecheck
+```
+
+After the checks pass, create a local stack.
+
+```bash
 pulumi login --local
 cp Pulumi.example.yaml Pulumi.dev.yaml
 pulumi stack init dev

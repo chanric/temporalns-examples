@@ -1,3 +1,4 @@
+# Deploy one Worker build on AgentCore and give Temporal a named endpoint to invoke.
 resource "temporalns_worker_deployment" "worker" {}
 
 locals {
@@ -28,6 +29,7 @@ resource "aws_bedrockagentcore_agent_runtime" "worker" {
           prefix = aws_s3_object.worker.key
         }
       }
+      # main.py launches the Linux ARM64 Go binary bundled in the ZIP.
       runtime     = "PYTHON_3_12"
       entry_point = ["main.py"]
     }
@@ -42,10 +44,14 @@ resource "aws_bedrockagentcore_agent_runtime" "worker" {
       }
     }
   }
+  # These limits govern the AgentCore session. Inside it, each invocation
+  # gives the Go Worker another 30 seconds to poll for tasks.
   lifecycle_configuration = [{
     idle_runtime_session_timeout = 60
     max_lifetime                 = 300
   }]
+  # The Worker checks the Deployment name and Build ID on each invocation.
+  # The Schedule and Worker share a Task Queue named after the Deployment.
   environment_variables = merge({
     TEMPORAL_ADDRESS         = var.self_hosted == null ? var.temporal_address : var.self_hosted.worker_address
     TEMPORAL_NAMESPACE       = var.temporal_namespace
@@ -64,12 +70,14 @@ resource "aws_bedrockagentcore_agent_runtime" "worker" {
   depends_on = [aws_iam_role_policy.execution]
 }
 
+# The endpoint ARN stays stable as configuration changes create new Runtime versions.
 resource "aws_bedrockagentcore_agent_runtime_endpoint" "worker" {
   name                  = "worker"
   agent_runtime_id      = aws_bedrockagentcore_agent_runtime.worker.agent_runtime_id
   agent_runtime_version = aws_bedrockagentcore_agent_runtime.worker.agent_runtime_version
 }
 
+# Registration invokes the endpoint, so the invoke policy must already be attached.
 resource "temporalns_worker_deployment_version" "worker" {
   deployment_name = local.name
   build_id        = var.build_id
@@ -81,6 +89,7 @@ resource "temporalns_worker_deployment_version" "worker" {
   depends_on = [aws_iam_role_policy.invocation]
 }
 
+# Route new Workflows to this build even when no Worker is polling between sessions.
 resource "temporalns_worker_deployment_current" "worker" {
   deployment_name  = temporalns_worker_deployment_version.worker.deployment_name
   build_id         = temporalns_worker_deployment_version.worker.build_id

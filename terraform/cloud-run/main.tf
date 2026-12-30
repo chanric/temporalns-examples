@@ -1,5 +1,6 @@
 resource "temporalns_worker_deployment" "worker" {}
 
+# Each pool runs one build. Keep the old pool until its pinned Workflows finish.
 resource "google_cloud_run_v2_worker_pool" "worker" {
   for_each = var.worker_images
 
@@ -11,6 +12,7 @@ resource "google_cloud_run_v2_worker_pool" "worker" {
     manual_instance_count = 0
   }
 
+  # Temporal adjusts the pool size after creation. Preserve that count on later applies.
   lifecycle {
     ignore_changes = [scaling[0].manual_instance_count]
   }
@@ -68,6 +70,7 @@ resource "temporalns_worker_deployment_version" "worker" {
     initial_instances       = 0
   }
 
+  # Temporal checks pool access during registration.
   depends_on = [
     google_service_account_iam_member.impersonator,
     google_service_account_iam_member.invoker_runner,
@@ -75,6 +78,7 @@ resource "temporalns_worker_deployment_version" "worker" {
   ]
 }
 
+# Switch new Workflows to the selected pool. A pool at zero instances has no pollers.
 resource "temporalns_worker_deployment_current" "worker" {
   deployment_name  = temporalns_worker_deployment_version.worker[var.current_build_id].deployment_name
   build_id         = temporalns_worker_deployment_version.worker[var.current_build_id].build_id

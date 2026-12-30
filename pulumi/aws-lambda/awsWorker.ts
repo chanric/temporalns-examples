@@ -56,6 +56,7 @@ export class AwsLambdaWorker extends pulumi.ComponentResource {
             retentionInDays: 7,
         }, parent);
 
+        // Lambda assumes this role to write Worker logs and read the Cloud API key.
         const executionRole = new aws.iam.Role(`${name}-execution`, {
             name: pulumi.interpolate`${args.deploymentName}-execution`,
             assumeRolePolicy: JSON.stringify({
@@ -89,6 +90,7 @@ export class AwsLambdaWorker extends pulumi.ComponentResource {
             memorySize: 256,
             timeout: 60,
             reservedConcurrentExecutions: args.reservedConcurrentExecutions ?? -1,
+            // Publish an immutable version so the Build ID can refer to a qualified ARN.
             publish: true,
             environment: {
                 variables: {
@@ -110,6 +112,7 @@ export class AwsLambdaWorker extends pulumi.ComponentResource {
             const externalId = new random.RandomUuid(`${name}-external-id`, {}, parent);
             const principals = mode === "cloud" ? temporalCloudInvocationRoles : [args.temporalServerRoleArn!];
 
+            // Temporal assumes this role with the External ID registered for the Worker version.
             const invocationRole = new aws.iam.Role(`${name}-invocation`, {
                 name: pulumi.interpolate`${args.deploymentName}-invocation`,
                 description: "The role Temporal Cloud uses to invoke Lambda functions for Serverless Workers",

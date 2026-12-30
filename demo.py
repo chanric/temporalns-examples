@@ -153,6 +153,7 @@ def configure(tool):
         TEMPORAL_NAMESPACE=settings["temporal_namespace"],
     )
     aws = ("aws", "--region", settings.get("aws_region", "us-west-2"), "--no-cli-pager")
+    # Without an operator key, the demo relies on the Worker key for management calls too.
     if settings.get("temporal_api_key_secret_arn") and not environment.get("TEMPORAL_API_KEY"):
         secret = json.loads(run(
             (*aws, "secretsmanager", "get-secret-value",
@@ -164,6 +165,7 @@ def configure(tool):
     return aws
 
 
+# Preserve published Lambda ARNs before selecting a new build for the same function.
 def select_release(tool, build_id):
     outputs = tool.outputs()
     deployed = outputs.get("worker_deployment") or {}
@@ -196,6 +198,7 @@ def schedule_runs(environment, schedule_id):
 
 
 def trigger(environment, schedule_id):
+    # A paused Schedule still accepts manual triggers. Match the new run by ID.
     previous = {execution["runId"] for execution in schedule_runs(environment, schedule_id)}
     run(("temporal", "schedule", "trigger", "--schedule-id", schedule_id), environment, REPO_ROOT)
 
@@ -263,6 +266,7 @@ def verify(environment, aws, worker, execution):
     if "endpoint_arn" in worker:
         if result.get("BuildID") != worker["build_id"]:
             raise SystemExit(f"Unexpected AgentCore Worker build: {result.get('BuildID')}.")
+        # Check the build on each task, including the one that resumed after the timer fired.
         tasks = [
             event["workflowTaskCompletedEventAttributes"] for event in history
             if "workflowTaskCompletedEventAttributes" in event
@@ -280,6 +284,7 @@ def verify(environment, aws, worker, execution):
         print(f"Workflow result: {result['Message']} (Build ID {result['BuildID']}).", flush=True)
 
     log_group = f"/aws/lambda/{worker['deployment_name']}"
+    # All Lambda versions share a log group. Match both the version and Workflow run ID.
     lambda_version = worker["lambda_function_arn"].rsplit(":", 1)[-1]
     started_at = datetime.fromisoformat(history[0]["eventTime"].replace("Z", "+00:00"))
 
